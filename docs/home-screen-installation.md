@@ -1,40 +1,39 @@
-# افزودن دفتر هزینه به صفحهٔ اصلی گوشی
+# Add the Expense Tracker to Your Phone's Home Screen
 
-می‌توانید میان‌بری از نسخهٔ وب‌اپ خودتان روی صفحهٔ اصلی آیفون یا گوشی اندرویدی بگذارید تا سریع‌تر باز شود.
+You can add a shortcut to your own web app to your iPhone or Android home screen for quicker access.
 
-## پیش از شروع
+## Before you start
 
-- ابتدا پروژه را طبق راهنمای [README](../README.md) با حساب گوگل خودتان راه‌اندازی و منتشر کنید.
-- نشانی وب‌اپی را باز کنید که خودتان در Apps Script ساخته‌اید. مخزن، نشانی عمومی یا مشترکی برای وب‌اپ ارائه نمی‌کند.
-- با همان حسابی وارد شوید که مالک استقرار است و تابع `setup` را اجرا کرده.
-- برای استفاده از نسخهٔ متصل به Google Sheets اینترنت لازم است.
+- Set up and deploy the project with your Google account by following the [README](../README.md).
+- Open the web app URL that you created in Apps Script. This repository does not provide a public or shared web app URL.
+- Sign in with the same account that owns the deployment and ran the `setup` function.
+- Internet access is required to use the version connected to Google Sheets.
 
-افزودن آیکن فقط یک میان‌بر روی همان دستگاه می‌سازد. این کار برنامه‌ای از App Store یا Play Store نصب نمی‌کند. این پروژه در حال حاضر manifest و service worker لازم برای پشتیبانی آفلاین به‌عنوان یک Progressive Web App را ندارد.
+Adding an icon creates a shortcut on that device. It does not install an app from the App Store or Play Store. This project does not currently have the manifest and service worker needed for offline support as a Progressive Web App.
 
-## آیفون و آیپد
+## iPhone and iPad
 
-1. نشانی وب‌اپ خودتان را در **Safari** باز کنید. اگر لینک داخل برنامه‌ای دیگر باز شده، از منوی اشتراک‌گذاری آن برنامه گزینهٔ باز کردن در Safari را بزنید.
-2. دکمهٔ **Share** را بزنید. در بعضی چیدمان‌های Safari ابتدا باید دکمهٔ منوی صفحه را بزنید و بعد **Share** را انتخاب کنید.
-3. فهرست گزینه‌ها را پایین بروید و **Add to Home Screen** را بزنید. اگر این گزینه را نمی‌بینید، پایین فهرست **Edit Actions** را باز و گزینه را به فهرست اضافه کنید.
-4. در صورت تمایل نام آیکن را تغییر دهید. اگر گزینهٔ **Open as Web App** نمایش داده شد، می‌توانید آن را فعال کنید.
-5. **Add** را بزنید.
-6. آیکن تازه را باز کنید. اگر صفحهٔ ورود گوگل نمایش داده شد، با حساب مالک استقرار وارد شوید.
+1. Open your web app URL in **Safari**. If the link opened inside another app, use that app's share menu to open it in Safari.
+2. Tap the **Share** button. In some Safari layouts, you may need to tap the page menu first and then choose **Share**.
+3. Scroll down the list of options and tap **Add to Home Screen**. If you do not see this option, open **Edit Actions** at the bottom of the list and add it.
+4. Change the icon name if you like. If **Open as Web App** appears, you can turn it on.
+5. Tap **Add**.
+6. Open the new icon. If Google sign-in appears, sign in with the account that owns the deployment.
 
-آیکن فقط روی همان آیفون یا آیپدی اضافه می‌شود که این کار را در آن انجام داده‌اید. محل دکمه‌ها و نام گزینه‌ها ممکن است با نسخهٔ iOS و چیدمان Safari کمی فرق داشته باشد.
+The icon is added only to the iPhone or iPad where you completed these steps. Button locations and option names may vary slightly by iOS version and Safari layout.
 
-## اندروید
+## Android
 
-1. نشانی وب‌اپ خودتان را در **Chrome** باز کنید.
-2. منوی سه‌نقطه را بزنید.
-3. اگر **Install app** یا **Install and create shortcut** را می‌بینید، آن را انتخاب و مراحل روی صفحه را دنبال کنید. اگر به‌جای آن **Add to Home screen** یا **Create shortcut** نمایش داده می‌شود، همان گزینه را انتخاب کنید.
-4. آیکن تازه را باز کنید. اگر صفحهٔ ورود گوگل نمایش داده شد، با حساب مالک استقرار وارد شوید.
+1. Open your web app URL in **Chrome**.
+2. Tap the three-dot menu.
+3. If you see **Install app** or **Install and create shortcut**, choose it and follow the on-screen steps. If the menu instead shows **Add to Home screen** or **Create shortcut**, choose that option.
+4. Open the new icon. If Google sign-in appears, sign in with the account that owns the deployment.
 
-نام و گزینه‌های منو با نسخهٔ اندروید و Chrome تغییر می‌کنند. برای دسترسی از صفحهٔ اصلی، میان‌بر کافی است و نصب اپ بومی لازم نیست.
+Menu names and options vary by Android and Chrome version. A shortcut is enough to open the app from your home screen. A native app installation is not required.
 
-## اگر درست کار نکرد
+## Troubleshooting
 
-- **درخواست ورود یا خطای دسترسی می‌بینید.** با همان حسابی وارد شوید که `setup` را اجرا کرده و مالک استقرار است. در تنظیمات استقرار، **Execute as** را روی **Me** و **Who has access** را روی **Only myself** بگذارید.
-- **آیکن نسخهٔ قبلی را باز می‌کند.** نسخهٔ تازه را از Apps Script منتشر کنید، سپس در حالی که آنلاین هستید میان‌بر را ببندید و دوباره باز کنید.
-- **وب‌اپ بدون اینترنت باز نمی‌شود.** قابلیت‌های متصل به Apps Script به اینترنت نیاز دارند. میان‌بر به‌تنهایی حالت آفلاین اضافه نمی‌کند.
-- **نام گزینه‌ها فرق دارد.** راهنمای فعلی [Apple Support](https://support.apple.com/guide/iphone/bookmark-a-website-in-safari-on-iphone-iph42ab2f3a7/ios) یا [Google Chrome Help](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en) را ببینید.
-
+- **A sign-in or access error appears.** Sign in with the same account that ran `setup` and owns the deployment. In the deployment settings, set **Execute as** to **Me** and **Who has access** to **Only myself**.
+- **The icon opens an older version.** Deploy a new version from Apps Script, then close and reopen the shortcut while online.
+- **The web app does not open offline.** Apps Script features require an internet connection. Adding a shortcut does not add offline support.
+- **The option names differ.** Check the current [Apple Support guide](https://support.apple.com/guide/iphone/bookmark-a-website-in-safari-on-iphone-iph42ab2f3a7/ios) or [Google Chrome Help](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en).

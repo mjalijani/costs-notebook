@@ -1,54 +1,53 @@
-# پرامپت آماده برای پیاده‌سازی با کمک AI
+# AI Implementation Prompt
 
-متن زیر را به ابزار برنامه‌نویسی مبتنی بر AI بدهید و دسترسی همان ابزار را به پوشهٔ پروژه یا مخزن فراهم کنید. اطلاعات ورود گوگل، دادهٔ واقعی شیت، نشانی خصوصی استقرار یا توکن را داخل پرامپت نگذارید.
+Give the following text to an AI coding tool and grant it access to the project folder or repository. Do not include Google sign-in details, real spreadsheet data, private deployment URLs, or tokens in the prompt.
 
 ```text
-مثل یک مهندس نرم‌افزار ارشد عمل کن. اول فایل‌های پروژه را بررسی کن و بعد یک وب‌اپ امن و خوش‌ساخت برای ثبت هزینهٔ شخصی بر اساس نیازهای زیر پیاده‌سازی کن. اگر پروژه از قبل وجود دارد، قابلیت‌های سالم و ساختار فعلی را حفظ کن مگر اینکه برای برآورده‌کردن نیازها تغییری لازم باشد. فقط به نوشتن برنامه بسنده نکن. کد را تغییر بده، بررسی‌های موجود را اجرا کن و در پایان بگو چه چیزهایی را تغییر دادی و چه مراحلی هنوز به تنظیم دستی نیاز دارند.
+Act as a senior software engineer. First inspect the project files, then implement a secure, well-built personal expense tracking web app that meets the requirements below. If a project already exists, preserve its working features and current structure unless a change is needed to meet these requirements. Do not stop at writing code. Make the code changes, run the available checks, and report what you changed and which steps still require manual configuration.
 
-## محصول و فناوری
+## Product and technology
 
-- یک دفتر هزینهٔ شخصی تک‌مالک با Google Apps Script V8، Google Sheets و رابط واکنش‌گرای HTML، CSS و JavaScript بساز.
-- رابط کاربری فارسی و راست‌به‌چپ باشد. تاریخ‌ها در رابط شمسی باشند و محاسبهٔ تاریخ و ساعت بر اساس منطقهٔ زمانی Asia/Tehran انجام شود.
-- Google Sheets را برای ذخیره‌سازی سمت سرور به‌کار ببر. ابزار ساخت یا وابستگی تازه اضافه نکن مگر اینکه پروژه واقعاً به آن نیاز داشته باشد.
-- چیدمان را برای موبایل، تبلت و رایانه مناسب کن.
+- Build a single-owner personal expense tracker with Google Apps Script V8, Google Sheets, and a responsive HTML, CSS, and JavaScript interface.
+- The user interface must be in Persian and right-to-left. Display dates in the Jalali calendar and perform date and time calculations using the Asia/Tehran time zone.
+- Use Google Sheets for server-side storage. Do not add a new build tool or dependency unless the project actually needs it.
+- Make the layout work well on mobile phones, tablets, and desktop computers.
 
-## هزینه‌ها و گزارش‌ها
+## Expenses and reports
 
-- مالک بتواند هزینه ثبت، ویرایش و حذف کند. هر رکورد مبلغ، دسته، تاریخ شمسی، توضیح اختیاری و شناسهٔ پایدار داشته باشد.
-- تاریخ را در سرور با قالب ISO میلادی ذخیره کن و در رابط به شمسی نمایش بده. ورود رقم‌های فارسی، عربی و لاتین را در تاریخ بپذیر. تاریخ نامعتبر را بدون تبدیل خودکار به یک تاریخ دیگر رد کن.
-- بالای صفحهٔ اصلی مجموع هزینه‌های ماه شمسی جاری را از ابتدای ماه تا امروز نمایش بده. عنوان دقیق آن «مجموع هزینه‌های ماه جاری» باشد. زیر آن بازهٔ تاریخ یا شعار تزئینی نگذار و نشان تومان را در گوشهٔ بالا سمت چپ نمایش نده.
-- گروه‌بندی همهٔ مبلغ‌ها را با ویرگول لاتین انجام بده، مثل `1,256,000`. این قالب در خلاصه‌ها، گزارش‌ها و فرم‌ها یکسان باشد.
-- گزارش روزانه، هفتگی، ماهانه و بازهٔ دلخواه همراه با نمودار و خروجی CSV فراهم کن.
-- پیام موفقیت و خطا را پایین دکمه یا کنترلی قرار بده که عملیات را اجرا کرده. پس از ذخیره، ویرایش یا حذف موفق، دیالوگ مربوط را ببند و نما را به‌روز کن.
+- Let the owner create, edit, and delete expenses. Each record must have an amount, category, Jalali date, optional description, and stable ID.
+- Store dates on the server in Gregorian ISO format and display them as Jalali dates in the interface. Accept Persian, Arabic, and Latin digits when entering dates. Reject invalid dates without silently converting them to a different date.
+- At the top of the home page, show the total expenses for the current Jalali month, from the start of the month through today. Use the exact Persian label “مجموع هزینه‌های ماه جاری”. Do not add a date range or decorative slogan beneath it, and do not place the toman symbol in the upper-left corner.
+- Format all amounts with Latin-digit thousands separators, such as `1,256,000`. Use the same format in summaries, reports, and forms.
+- Provide daily, weekly, monthly, and custom date-range reports with charts and CSV export.
+- Place success and error messages below the button or control that triggered the operation. After a successful save, edit, or delete, close the relevant dialog and refresh the view.
 
-## دسته‌ها و ناوبری
+## Categories and navigation
 
-- تب جداگانه‌ای برای مدیریت دسته‌ها بساز تا مالک بتواند دسته اضافه کند، نام آن را ویرایش کند و ترتیب آن را بالا و پایین ببرد.
-- با تغییر نام دسته، هزینه‌های قبلی همان دسته نیز به نام تازه به‌روزرسانی شوند. نام نامعتبر یا تکراری را نپذیر.
-- تب‌های ناوبری در یک خط بمانند. در نمایشگر باریک اسکرول افقی داشته باشند و متن تب‌ها به خط بعد نرود.
-- فونت B Yekan موجود در پروژه را برای تمام متن‌های رابط، از جمله اجزای تازه، یکپارچه اعمال کن. انتساب و اعلان مجوز دارایی‌های همراه را نگه دار و دربارهٔ حقوق فونت بدون مدرک ادعایی نکن.
+- Create a separate tab for category management so the owner can add categories, rename them, and move them up or down in the order.
+- When a category is renamed, update previous expenses in that category to use the new name. Reject invalid or duplicate names.
+- Keep navigation tabs on one line. On narrow screens, allow horizontal scrolling and prevent tab labels from wrapping.
+- Apply the B Yekan font already present in the project consistently to all interface text, including newly added components. Preserve attribution and license notices for bundled assets, and do not make unsupported claims about font rights.
 
-## طلب، بدهی و پشتیبان‌گیری
+## Loans, debts, and backups
 
-- دفتر جداگانه‌ای برای مبالغ طلب و بدهی اشخاص بساز. مبلغ اولیه، تاریخ، سررسید اختیاری، توضیح، بازپرداخت‌ها و مانده را نگه دار.
-- تب جداگانه‌ای برای پشتیبان‌گیری بساز تا از تراکنش‌ها، دسته‌ها و فراداده یک Google Sheet مستقل تهیه شود. اگر شیت طلب و بدهی وجود دارد، آن را هم کپی کن.
-- فقط قابلیتی را پشتیبانی‌شده اعلام کن که واقعاً پیاده‌سازی و آزموده شده. بازیابی خودکار از نسخهٔ پشتیبان را ادعا نکن مگر اینکه آن را پیاده‌سازی و آزمایش کرده باشی.
+- Create a separate ledger for money owed to or by people. Track the original amount, date, optional due date, description, repayments, and remaining balance.
+- Create a separate backup tab that makes an independent Google Sheet backup of transactions, categories, and metadata. Copy the loans and debts sheet too, if one exists.
+- Claim support only for features that have actually been implemented and tested. Do not claim automatic restoration from a backup unless you implement and test it.
 
-## امنیت و حریم خصوصی
+## Security and privacy
 
-- برنامه فقط برای مالک باشد. یک مرحلهٔ راه‌اندازی بساز که شیت مالک را ایجاد یا شناسایی و ایمیل مالک و شناسهٔ شیت را در Apps Script Properties ذخیره کند.
-- مجوز مالک را در همهٔ توابع سمت سرور بررسی کن. ورودی هر نوشتن را در سرور اعتبارسنجی کن و از اجرای ناخواستهٔ فرمول‌های شیت در متن ورودی جلوگیری کن.
-- ایمیل گوگل، شناسهٔ حساب، شناسهٔ شیت، شناسهٔ استقرار، توکن OAuth، گذرواژه یا دادهٔ خصوصی هیچ‌کس را ثابت و مستقیم در سورس قرار نده.
-- اعتبارنامه‌ها، فایل‌های وابسته به استقرار، خروجی‌ها، نسخه‌های پشتیبان و داده‌های محلی را از کنترل نسخه خارج نگه دار. در صورت نیاز `.gitignore` و نمونهٔ پیکربندی بدون اطلاعات واقعی بساز.
-- برنامه را مستقر نکن، به حساب واقعی گوگل دسترسی نگیر، به مخزن راه دور پوش نکن و دادهٔ خصوصی را منتشر نکن. استقرار و تنظیمات وابسته به حساب را برای مالک بگذار.
+- Make the app available only to its owner. Create a setup flow that creates or identifies the owner's spreadsheet and stores the owner's email and spreadsheet ID in Apps Script Properties.
+- Check owner authorization in every server-side function. Validate all write inputs on the server and prevent spreadsheet formulas from being unintentionally executed from text input.
+- Do not hard-code or directly include anyone's Google email, account ID, spreadsheet ID, deployment ID, OAuth token, password, or private data in the source code.
+- Keep credentials, deployment-specific files, generated outputs, backups, and local data out of version control. Add a `.gitignore` and a sample configuration without real credentials if needed.
+- Do not deploy the app, access a real Google account, push to a remote repository, or publish private data. Leave deployment and account-specific configuration to the owner.
 
-## کیفیت و خروجی
+## Quality and deliverables
 
-- رابط را دسترس‌پذیر، روشن و یکپارچه طراحی کن. متن‌های قابل مشاهده برای کاربر فارسی باشند مگر اینکه نیاز زبانی دیگری در پروژه تعریف شده باشد.
-- آزمون‌های تاریخ شمسی، مرز ماه، قالب مبلغ، اعتبارسنجی سمت سرور، احراز مالک و رفتارهای مهم برنامه را اضافه یا به‌روز کن.
-- مخزن را از نظر رازها و دادهٔ شخصی بررسی کن. برای پیش‌نمایش و اسکرین‌شات فقط دادهٔ ساختگی به‌کار ببر.
-- مجموعه‌آزمون‌ها و بررسی حریم خصوصی موجود را اجرا کن و خطاهایی را که تغییراتت ایجاد کرده برطرف کن.
-- README را با راه‌اندازی، استقرار، آزمون و حریم خصوصی به‌روز کن. راهنماهای مفصل را در فایل‌های جداگانه نگه دار و از README به آن‌ها لینک بده.
-- در پایان فایل‌ها و قابلیت‌های تغییرکرده، آزمون‌ها و بررسی‌های دقیق اجراشده، محدودیت‌های باقی‌مانده و کارهای دستی لازم برای استقرار مالک را خلاصه کن.
+- Design a clear, consistent, accessible interface. User-visible text must be in Persian unless the project defines a different language requirement.
+- Add or update tests for Jalali dates, month boundaries, amount formatting, server-side validation, owner authorization, and important app behavior.
+- Review the repository for secrets and personal data. Use only synthetic data for previews and screenshots.
+- Run the existing test suite and privacy checks, and fix errors introduced by your changes.
+- Update the README with setup, deployment, testing, and privacy instructions. Keep detailed guides in separate files and link to them from the README.
+- At the end, summarize the files and features changed, the exact tests and checks run, remaining limitations, and any manual steps the owner must complete for deployment.
 ```
-
