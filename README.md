@@ -1,87 +1,92 @@
-# دفتر هزینه | Persian Expense Notebook
+# Persian Expense Notebook
 
-یک دفتر هزینهٔ شخصی، راست‌به‌چپ و سازگار با موبایل، بر پایهٔ **Google Apps Script** و **Google Sheets**.
+A personal, right-to-left expense tracker built with Google Apps Script and Google Sheets. It supports Jalali dates, monthly spending summaries, editable categories, a personal lending ledger, and Google Drive backups.
 
-ثبت هزینه به تومان، تاریخ شمسی، گزارش ماه جاری، مدیریت دسته‌ها، طلب و بدهی و پشتیبان‌گیری در گوگل درایو؛ بدون نیاز به سرور جداگانه.
+The interface is in Persian and uses Iranian toman. The application is designed for a single owner and can be deployed without a separate server.
 
-![صفحه ثبت هزینه با داده نمایشی](docs/screenshots/entry.jpg)
+![Expense entry screen with synthetic sample data](docs/screenshots/entry.jpg)
 
-## امکانات
+## Features
 
-- ثبت، ویرایش و حذف هزینه‌ها با تاریخ شمسی و زمان تهران
-- مجموع هزینه‌های ماه جاری از ابتدای ماه شمسی تا امروز
-- مبلغ‌ها با ارقام انگلیسی و جداکنندهٔ سه‌رقمی مانند `1,256,000`
-- گزارش روزانه، هفتگی، ماهانه و بازهٔ دلخواه، با نمودار و خروجی CSV
-- افزودن، تغییر نام و جابه‌جایی دسته‌ها؛ تغییر نام روی هزینه‌های قبلی هم اعمال می‌شود
-- ثبت طلب و بدهی اشخاص، سررسید و بازپرداخت‌ها
-- ساخت نسخهٔ مستقل از هزینه‌ها، دسته‌ها و حساب اشخاص در Google Drive
-- تب‌های تک‌خطی با اسکرول افقی در موبایل
-- فونت B Yekan برای تمام بخش‌ها و پیام نتیجه در محل عملیات
+- Create, edit, and delete expenses with Jalali date entry and Tehran time-zone handling
+- View spending for the current Jalali month through the current day
+- Display amounts with comma-separated groups, for example `1,256,000`
+- Review daily, weekly, monthly, and custom-range reports with charts and CSV export
+- Add, rename, and reorder categories. Renaming a category also updates existing expenses
+- Track money owed to or by other people, including due dates and repayments
+- Create independent Google Sheets snapshots of expenses, categories, metadata, and the lending ledger when present
+- Use a mobile-friendly, horizontally scrollable tab bar
+- Keep consistent B Yekan typography throughout the interface
 
-## تصاویر
+## Screenshots
 
-همهٔ تصاویر با **دادهٔ ساختگی** گرفته شده‌اند و اطلاعات مالی واقعی نیستند.
+All screenshots below use synthetic sample data. They do not contain real financial records.
 
-| گزارش و تراکنش‌ها | مدیریت دسته‌بندی‌ها |
+| Reports and transactions | Category management |
 | --- | --- |
-| ![گزارش نمایشی](docs/screenshots/report.jpg) | ![دسته‌بندی‌ها](docs/screenshots/categories.jpg) |
+| ![Reports and transactions](docs/screenshots/report.jpg) | ![Category management](docs/screenshots/categories.jpg) |
 
-<img src="docs/screenshots/mobile.jpg" alt="نمای موبایل و تب‌های اسکرولی" width="300">
+<p align="center">
+  <img src="docs/screenshots/mobile.jpg" alt="Mobile layout with horizontally scrollable tabs" width="300">
+</p>
 
-## راه‌اندازی با حساب خودت
+## Deploy to Google Apps Script
 
-1. در [Google Apps Script](https://script.google.com/home) یک پروژهٔ جدید بساز.
-2. محتوای `Code.gs` را در فایل اسکریپت قرار بده و فایل HTML به نام **Index** بساز؛ محتوای `Index.html` را داخل آن کپی کن.
-3. از تنظیمات پروژه، نمایش فایل `appsscript.json` را فعال کن و محتوای فایل manifest این مخزن را در آن قرار بده.
-4. تابع **`setup`** را یک‌بار از ویرایشگر اجرا کن و مجوزهای حساب خودت را بررسی و تأیید کن. این تابع یک فایل اطلاعات جدید در Google Drive خودت می‌سازد.
-5. از **Deploy → New deployment → Web app** منتشر کن:
+1. Create a new project in [Google Apps Script](https://script.google.com/home).
+2. Replace the contents of the default script file with `Code.gs`. Add an HTML file named `Index` and paste in the contents of `Index.html`.
+3. In the project settings, enable the option to show the `appsscript.json` manifest file. Replace its contents with the manifest from this repository.
+4. Run `setup` once from the Apps Script editor. Review and grant the requested Google permissions. The setup creates a new spreadsheet in your Drive and stores its ID and your owner email in Script Properties.
+5. Select **Deploy → New deployment → Web app** and use these settings:
    - **Execute as:** Me
    - **Who has access:** Only myself
-6. لینک وب‌اپ خودت را باز کن. برای انتشار تغییرات بعدی، از **Manage deployments → Edit → New version** استفاده کن.
+6. Open the URL provided by your deployment. After making code changes, publish a new version from **Deploy → Manage deployments → Edit → New version**.
 
-شناسهٔ فایل داده و ایمیل مالک هنگام اجرای `setup` در **Script Properties** پروژهٔ خودت ذخیره می‌شوند؛ هیچ مقدار اختصاصی در سورس ثابت نشده است. این برنامه برای استفادهٔ شخصی و دسترسی مالک طراحی شده، نه برای استقرار عمومی یا چندکاربره.
+The project is configured for owner-only use. Keep the web app restricted to your account. The source does not include an account email, spreadsheet ID, deployment ID, or OAuth token.
 
-### استفاده از clasp (اختیاری)
+### Optional deployment with clasp
 
-فایل `.clasp.example.json` فقط یک الگو است. یک کپی به نام `.clasp.json` بساز و شناسهٔ **پروژهٔ خودت** را در آن وارد کن. فایل واقعی اتصال و فایل‌های ورود توسط `.gitignore` کنار گذاشته می‌شوند. `.claspignore` هم فقط سه فایل برنامه را برای همگام‌سازی نگه می‌دارد.
+`.clasp.example.json` is a template. Copy it to `.clasp.json` and enter the ID of your own Apps Script project. The real configuration and local authentication files are excluded by `.gitignore`. `.claspignore` limits files synchronized to Apps Script to the application source and manifest.
 
-## پیش‌نمایش محلی
+## Local preview
+
+Python can serve the client-side demo without additional dependencies:
 
 ```bash
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-سپس [پیش‌نمایش محلی](http://127.0.0.1:8000/Index.html) را باز کن. هزینه‌ها و دسته‌های حالت نمایشی فقط در `localStorage` همان مرورگر ذخیره می‌شوند. بخش‌های طلب و بدهی و بک‌آپ به نسخهٔ متصل به Apps Script نیاز دارند.
+Then open [http://127.0.0.1:8000/Index.html](http://127.0.0.1:8000/Index.html). In this preview, expenses and categories are stored in that browser's `localStorage`. Lending and Google Drive backup features require an Apps Script deployment. Use synthetic data for the local demo.
 
-## آزمون‌ها
+## Tests and checks
 
-بدون نصب وابستگی، با Node.js نسخهٔ 20 یا جدیدتر:
+The test suite uses Node.js built-in modules and does not require installing packages. Node.js 20 or later is recommended.
 
 ```bash
-node --test tests/*.test.cjs
+node --test tests/core.test.cjs
 node tools/check-public.cjs
 ```
 
-آزمون‌ها تبدیل تاریخ شمسی، مرز ماه، اعتبارسنجی مبلغ، تاریخ و ورودی‌ها را بررسی می‌کنند. ابزار `check-public` هم فایل‌های آمادهٔ انتشار را برای اطلاعات اتصال و دادهٔ اختصاصی بررسی می‌کند.
+The tests cover source parsing, Jalali date conversion and month boundaries, grouped number formatting, transaction validation, formula-injection protection, owner access checks, and lending amount validation. The public-source check scans application files for common account identifiers, credentials, and private data artifacts.
 
-## ساختار فایل‌ها
+## Repository layout
 
-| فایل | کاربرد |
+| Path | Purpose |
 | --- | --- |
-| `Code.gs` | ذخیره‌سازی، دسترسی مالک، دسته‌ها، حساب اشخاص و بک‌آپ |
-| `Index.html` | رابط کاربری، تقویم شمسی، گزارش و حالت نمایشی |
-| `appsscript.json` | manifest با زمان تهران و مجوزهای موردنیاز |
-| `docs/screenshots/` | اسکرین‌شات‌های نمایشی |
-| `tests/` | آزمون‌های بدون وابستگی |
+| `Code.gs` | Apps Script storage, access checks, categories, lending, and backups |
+| `Index.html` | User interface, Jalali calendar, reports, and local demo mode |
+| `appsscript.json` | Apps Script runtime, time zone, and OAuth scopes |
+| `docs/screenshots/` | Screenshots using synthetic sample data |
+| `tests/` | Dependency-free automated tests |
+| `tools/check-public.cjs` | Public-source privacy check |
 
-نسخهٔ پشتیبان یک Google Sheet مستقل با تب‌های `Transactions`، `Categories` و `Metadata` است. اگر حساب اشخاص وجود داشته باشد، تب `Loans` هم در بک‌آپ کپی می‌شود. بازیابی خودکار از بک‌آپ در این نسخه پیاده نشده است.
+Each backup is a separate Google spreadsheet with `Transactions`, `Categories`, and `Metadata` sheets. If the lending ledger exists, it is copied to a `Loans` sheet as well. Automatic restore from a backup is not currently implemented.
 
-## حریم خصوصی و مجوز
+## Privacy and security
 
-اطلاعات حساب گوگل، شناسهٔ استقرار، شناسهٔ فایل‌های شخصی، توکن‌ها، داده‌های واقعی و اسکریپت انتقال اطلاعات شخصی در این مخزن نیستند. فایل‌های داده، بک‌آپ و تنظیمات محلی نیز در `.gitignore` قرار دارند.
+This repository does not contain Google account configuration, deployment identifiers, private spreadsheet IDs, access tokens, personal transaction records, or one-time migration code. `.gitignore` excludes local credentials, environment files, and common data exports.
 
-کد برنامه با مجوز **MIT** منتشر شده است. وضعیت و انتساب فونت در [Third-party notices](THIRD_PARTY_NOTICES.md) آمده است؛ مجوز کد شامل دارایی‌های شخص ثالث نمی‌شود.
+Deploy the app to your own Apps Script project and keep access set to **Only myself**. The `setup` function creates the data spreadsheet in the Google Drive of the account that runs it. Review the OAuth scopes in `appsscript.json` before deployment.
 
----
+## License
 
-**English:** A personal Persian/RTL expense tracker for Google Apps Script and Google Sheets, with Jalali dates, monthly reports, editable categories, lending balances, and Google Drive snapshots. Deploy under your own Google account with access set to **Only myself**. All screenshots use synthetic data; no personal account configuration or financial records are shipped.
+Application code is available under the [MIT License](LICENSE). Third-party asset attribution and licensing notes are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The MIT license for the application does not grant rights to third-party assets.
