@@ -1,0 +1,36 @@
+# Local credentials and Apps Script deployment bindings
+.clasp.json
+.clasprc.json
+.env
+.env.*
+!.env.example
+credentials*.json
+token*.json
+service-account*.json
+
+# Personal finance data and snapshots
+data/
+backups/
+exports/
+*.csv
+*.xlsx
+*.xls
+*.sqlite*
+*.db
+
+# Dependencies, generated artifacts and local tooling
+node_modules/
+coverage/
+test-results/
+playwright-report/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.idea/
+.vscode/
+*.log
+.agents/
+.codex/
+.aws/
+.local/

@@ -1,0 +1,74 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const html = fs.readFileSync('Index.html', 'utf8');
+const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const server = fs.readFileSync('Code.gs', 'utf8');
+
+test('both browser and Apps Script sources parse', () => {
+  new vm.Script(script, { filename: 'Index.html' });
+  new vm.Script(server, { filename: 'Code.gs' });
+  JSON.parse(fs.readFileSync('appsscript.json', 'utf8'));
+});
+
+const calendar = vm.createContext({ window: {}, document: {}, Intl, Date });
+vm.runInContext(script.slice(0, script.indexOf('  function readDate(')), calendar);
+const run = code => vm.runInContext(code, calendar);
+
+test('Jalali dates accept Persian, Arabic and Latin digits', () => {
+  for (const date of ['۱۴۰۵/۱۰/۰۸', '١٤٠٥/١٠/٠٨', '1405/10/08']) {
+    assert.equal(run(`parsePersianDate(${JSON.stringify(date)})`), '2026-12-29');
+  }
+});
+
+test('month boundaries follow the Persian calendar', () => {
+  assert.equal(run("monthStart('2026-12-29')"), '2026-12-22');
+  assert.equal(run("monthStart('2026-03-21')"), '2026-03-21');
+  assert.equal(run("persianInput('2026-12-29')"), '۱۴۰۵/۱۰/۰۸');
+});
+
+test('leap days and invalid dates are handled without rollover', () => {
+  assert.equal(run("parsePersianDate('1403/12/30')"), '2025-03-20');
+  for (const date of ['1404/12/30', '1405/07/31', '1405/13/01', 'invalid']) {
+    assert.equal(run(`parsePersianDate(${JSON.stringify(date)})`), null);
+  }
+});
+
+test('all grouped numbers use ASCII commas', () => {
+  assert.equal(run('number(1256000)'), '1,256,000');
+});
+
+const context = vm.createContext({
+  PropertiesService: { getScriptProperties: () => ({ getProperty: key =>
+    key === 'CATEGORIES' ? '["سایر"]' : key === 'OWNER_EMAIL' ? 'owner@example.test' : null }) },
+  Session: { getActiveUser: () => ({ getEmail: () => 'owner@example.test' }),
+    getEffectiveUser: () => ({ getEmail: () => 'owner@example.test' }) },
+});
+vm.runInContext(server, context);
+const record = { id: 'tx-synthetic-001', date: '2026-12-29', amount: 1256000, category: 'سایر', note: 'demo' };
+
+test('transaction validation preserves valid records and neutralizes formulas', () => {
+  assert.equal(context.validate_(record).amount, 1256000);
+  assert.equal(context.validate_({ ...record, note: '=1+1' }).note, '\u200b=1+1');
+});
+
+test('invalid amounts, calendar dates and categories are rejected', () => {
+  for (const amount of [0, -1, 1.5, 1000000000001, NaN]) {
+    assert.throws(() => context.validate_({ ...record, amount }));
+  }
+  assert.throws(() => context.validate_({ ...record, date: '2026-02-30' }));
+  assert.throws(() => context.validate_({ ...record, category: 'missing' }));
+});
+
+test('server access checks reject a different Google account', () => {
+  context.authorize_();
+  context.Session.getActiveUser = () => ({ getEmail: () => 'other@example.test' });
+  assert.throws(() => context.authorize_());
+});
+
+test('lending amount validation uses integer tomans', () => {
+  assert.equal(context.loanAmount_(1256000), 1256000);
+  for (const amount of [0, -100, 1.25]) assert.throws(() => context.loanAmount_(amount));
+});
