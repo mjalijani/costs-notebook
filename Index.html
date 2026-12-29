@@ -21,7 +21,7 @@
     *,*::before,*::after{font-family:inherit}
     .action-feedback{margin:8px 0 0;font-size:13px;width:100%;text-align:start}.transaction:has(.action-feedback){flex-wrap:wrap}.list-head:has(.action-feedback){flex-wrap:wrap}
     html[dir=ltr] .jalali-date{text-align:left}html[dir=ltr] .amount input{text-align:left}
-    .date-control{position:relative;display:flex;align-items:center;gap:7px;min-width:0}.date-control>.jalali-date{flex:1;min-width:0}.date-picker-trigger{flex:0 0 48px;display:grid;place-items:center;min-height:48px;padding:8px;color:var(--accent);background:var(--soft);font-size:20px}.date-picker{position:absolute;z-index:30;inset-inline-end:0;top:calc(100% + 7px);width:min(330px,calc(100vw - 42px));padding:14px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px #192e2926}.date-picker-head{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;gap:8px;margin-bottom:10px}.date-picker-head strong{text-align:center;font-size:15px}.date-nav{min-height:40px;padding:4px;font-size:22px;line-height:1}.date-weekdays,.date-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}.date-weekdays{margin-bottom:4px;color:var(--muted);font-size:11px}.date-weekdays span{padding:4px 0}.date-day,.date-empty{min-width:0;min-height:38px;padding:4px 0;border-radius:9px;font-size:13px}.date-day{background:transparent}.date-day:hover{background:var(--soft)}.date-day[aria-pressed=true]{background:var(--accent);color:white}.date-day.is-today:not([aria-pressed=true]){box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}.date-picker-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px}.date-picker-foot button{padding:6px 10px;font-size:12px;color:var(--accent)}
+    .date-control{position:relative;display:flex;align-items:center;gap:7px;min-width:0}.date-control>.jalali-date{flex:1;min-width:0}.date-picker-trigger{flex:0 0 48px;display:grid;place-items:center;min-height:48px;padding:8px;color:var(--accent);background:var(--soft);font-size:20px}.date-picker{position:absolute;z-index:30;inset-inline-end:0;top:calc(100% + 7px);width:min(330px,calc(100vw - 42px));max-height:calc(100vh - 24px);overflow-y:auto;padding:14px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px #192e2926}.date-picker.opens-above{top:auto;bottom:calc(100% + 7px)}.date-picker-head{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;gap:8px;margin-bottom:10px}.date-picker-head strong{text-align:center;font-size:15px}.date-nav{min-height:40px;padding:4px;font-size:22px;line-height:1}.date-weekdays,.date-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}.date-weekdays{margin-bottom:4px;color:var(--muted);font-size:11px}.date-weekdays span{padding:4px 0}.date-day,.date-empty{min-width:0;min-height:38px;padding:4px 0;border-radius:9px;font-size:13px}.date-day{background:transparent}.date-day:hover{background:var(--soft)}.date-day[aria-pressed=true]{background:var(--accent);color:white}.date-day.is-today:not([aria-pressed=true]){box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}.date-picker-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px}.date-picker-foot button{padding:6px 10px;font-size:12px;color:var(--accent)}
   </style>
 </head>
 <body>
@@ -332,6 +332,13 @@
         field.dispatchEvent(new Event('input',{bubbles:true})); field.dispatchEvent(new Event('change',{bubbles:true}));
         close(true);
       }
+      function positionPicker() {
+        const rect=wrapper.getBoundingClientRect(), height=picker.scrollHeight;
+        const above=Math.max(0,rect.top-8), below=Math.max(0,window.innerHeight-rect.bottom-8);
+        const openAbove=below<height&&above>below;
+        picker.classList.toggle('opens-above',openAbove);
+        picker.style.maxHeight=Math.max(160,Math.min(height,openAbove?above:below||window.innerHeight-24))+'px';
+      }
       function render() {
         const label = labels(); picker.setAttribute('aria-label',label.title); trigger.setAttribute('aria-label',label.open);
         previous.setAttribute('aria-label',label.previous); next.setAttribute('aria-label',label.next);
@@ -349,6 +356,7 @@
           button.setAttribute('aria-label',pretty(date));button.setAttribute('aria-pressed',String(date===selected));
           if(date===current)button.classList.add('is-today');days.append(button);
         }
+        if(!picker.hidden)positionPicker();
       }
       function moveMonth(amount) {
         viewMonth+=amount;if(viewMonth<1){viewMonth=12;viewYear--;}else if(viewMonth>12){viewMonth=1;viewYear++;}render();
@@ -356,7 +364,7 @@
       trigger.addEventListener('click',()=>{
         if(!picker.hidden){close();return;}
         document.querySelectorAll('.date-picker').forEach(other=>{if(other!==picker){other.hidden=true;other.closest('.date-control')?.querySelector('.date-picker-trigger')?.setAttribute('aria-expanded','false');}});
-        const date=readDate(field)||today(), p=parts(date);viewYear=Number(p.year);viewMonth=Number(p.month);render();picker.hidden=false;trigger.setAttribute('aria-expanded','true');
+        const date=readDate(field)||today(), p=parts(date);viewYear=Number(p.year);viewMonth=Number(p.month);render();picker.hidden=false;trigger.setAttribute('aria-expanded','true');positionPicker();
         (days.querySelector('[aria-pressed="true"]')||days.querySelector('.date-day'))?.focus();
       });
       previous.addEventListener('click',()=>moveMonth(-1)); next.addEventListener('click',()=>moveMonth(1));
