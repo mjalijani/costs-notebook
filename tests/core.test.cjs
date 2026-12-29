@@ -36,6 +36,13 @@ test('leap days and invalid dates are handled without rollover', () => {
   }
 });
 
+test('Jalali date picker month lengths respect leap years', () => {
+  assert.equal(run('jalaliMonthLength(1405, 1)'), 31);
+  assert.equal(run('jalaliMonthLength(1405, 7)'), 30);
+  assert.equal(run('jalaliMonthLength(1403, 12)'), 30);
+  assert.equal(run('jalaliMonthLength(1404, 12)'), 29);
+});
+
 test('all grouped numbers use ASCII commas', () => {
   assert.equal(run('number(1256000)'), '1,256,000');
 });

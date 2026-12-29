@@ -9,7 +9,7 @@ The interface supports Persian and English, uses Iranian tomans, and is designed
 ## Features
 
 - Switch between Persian RTL and English LTR. The selected language is saved in the browser
-- Create, edit, and delete expenses with Jalali date entry and Tehran time-zone handling
+- Create, edit, and delete expenses with a Jalali date picker, manual date entry, and Tehran time-zone handling
 - View spending for the current Jalali month through the current day
 - Display amounts with comma-separated groups, for example `1,256,000`
 - Review daily, weekly, monthly, and custom-range reports with charts and CSV export
@@ -72,7 +72,7 @@ node --test tests/core.test.cjs
 node tools/check-public.cjs
 ```
 
-The tests cover source parsing, Jalali date conversion and month boundaries, grouped number formatting, transaction validation, formula-injection protection, owner access checks, and lending amount validation. The public-source check scans application files for common account identifiers, credentials, and private data artifacts.
+The tests cover source parsing, Jalali date conversion, month lengths, and leap years, grouped number formatting, transaction validation, formula-injection protection, owner access checks, and lending amount validation. The public-source check scans application files for common account identifiers, credentials, and private data artifacts.
 
 ## Repository layout
 

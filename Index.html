@@ -21,6 +21,7 @@
     *,*::before,*::after{font-family:inherit}
     .action-feedback{margin:8px 0 0;font-size:13px;width:100%;text-align:start}.transaction:has(.action-feedback){flex-wrap:wrap}.list-head:has(.action-feedback){flex-wrap:wrap}
     html[dir=ltr] .jalali-date{text-align:left}html[dir=ltr] .amount input{text-align:left}
+    .date-control{position:relative;display:flex;align-items:center;gap:7px;min-width:0}.date-control>.jalali-date{flex:1;min-width:0}.date-picker-trigger{flex:0 0 48px;display:grid;place-items:center;min-height:48px;padding:8px;color:var(--accent);background:var(--soft);font-size:20px}.date-picker{position:absolute;z-index:30;inset-inline-end:0;top:calc(100% + 7px);width:min(330px,calc(100vw - 42px));padding:14px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px #192e2926}.date-picker-head{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;gap:8px;margin-bottom:10px}.date-picker-head strong{text-align:center;font-size:15px}.date-nav{min-height:40px;padding:4px;font-size:22px;line-height:1}.date-weekdays,.date-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}.date-weekdays{margin-bottom:4px;color:var(--muted);font-size:11px}.date-weekdays span{padding:4px 0}.date-day,.date-empty{min-width:0;min-height:38px;padding:4px 0;border-radius:9px;font-size:13px}.date-day{background:transparent}.date-day:hover{background:var(--soft)}.date-day[aria-pressed=true]{background:var(--accent);color:white}.date-day.is-today:not([aria-pressed=true]){box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}.date-picker-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px}.date-picker-foot button{padding:6px 10px;font-size:12px;color:var(--accent)}
   </style>
 </head>
 <body>
@@ -210,7 +211,9 @@
     if (!['fa','en'].includes(next) || next === language) return;
     language = next;
     localStorage.setItem('expense-book-language-v1', language);
+    document.querySelectorAll('.date-picker:not([hidden])').forEach(picker=>{picker.hidden=true;picker.closest('.date-control')?.querySelector('.date-picker-trigger')?.setAttribute('aria-expanded','false');});
     applyStaticLanguage();
+    document.querySelectorAll('.date-picker-trigger').forEach(button=>button.setAttribute('aria-label',language==='en'?'Open calendar':'باز کردن تقویم'));
     document.querySelectorAll('.jalali-date').forEach(field => { const value = readDate(field); if (value) field.value = jalaliInput(value); });
     clearFeedback();
     $('saveFeedback').textContent = '';
@@ -286,12 +289,92 @@
     return null;
   }
 
+  function jalaliMonthLength(year, month) {
+    if (month <= 6) return 31;
+    if (month <= 11) return 30;
+    return parsePersianDate(year + '/12/30') ? 30 : 29;
+  }
+
+  function setupDatePickers() {
+    const monthNames = {
+      fa: ['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'],
+      en: ['Farvardin','Ordibehesht','Khordad','Tir','Mordad','Shahrivar','Mehr','Aban','Azar','Dey','Bahman','Esfand']
+    };
+    const weekdays = {fa:['ش','ی','د','س','چ','پ','ج'],en:['Sat','Sun','Mon','Tue','Wed','Thu','Fri']};
+    const words = {
+      fa:{open:'باز کردن تقویم',title:'انتخاب تاریخ شمسی',previous:'ماه قبل',next:'ماه بعد',today:'امروز',clear:'پاک کردن'},
+      en:{open:'Open calendar',title:'Choose a Jalali date',previous:'Previous month',next:'Next month',today:'Today',clear:'Clear'}
+    };
+    const localDigits = value => language === 'en' ? String(value) : String(value).replace(/[0-9]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[digit]);
+    document.querySelectorAll('.jalali-date').forEach(field => {
+      const wrapper = document.createElement('div'); wrapper.className = 'date-control';
+      field.parentNode.insertBefore(wrapper, field); wrapper.append(field);
+      const trigger = document.createElement('button'); trigger.type = 'button'; trigger.className = 'date-picker-trigger';
+      trigger.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></svg>';
+      trigger.setAttribute('aria-label',words[language].open); trigger.setAttribute('aria-haspopup','dialog'); trigger.setAttribute('aria-expanded','false'); wrapper.append(trigger);
+      const picker = document.createElement('div'); picker.className = 'date-picker'; picker.hidden = true; picker.setAttribute('role','dialog');
+      const head = document.createElement('div'); head.className = 'date-picker-head';
+      const previous = document.createElement('button'); previous.type='button'; previous.className='date-nav'; previous.textContent='‹';
+      const caption = document.createElement('strong');
+      const next = document.createElement('button'); next.type='button'; next.className='date-nav'; next.textContent='›';
+      head.append(previous,caption,next);
+      const weekdayRow = document.createElement('div'); weekdayRow.className='date-weekdays'; weekdayRow.setAttribute('aria-hidden','true');
+      const days = document.createElement('div'); days.className='date-days';
+      const foot = document.createElement('div'); foot.className='date-picker-foot';
+      const todayButton = document.createElement('button'); todayButton.type='button';
+      const clearButton = document.createElement('button'); clearButton.type='button';
+      foot.append(todayButton,clearButton); picker.append(head,weekdayRow,days,foot); wrapper.append(picker);
+      let viewYear = 0, viewMonth = 0;
+      const labels = () => words[language];
+      function close(restoreFocus=false) { picker.hidden=true; trigger.setAttribute('aria-expanded','false'); if(restoreFocus)trigger.focus(); }
+      function choose(date) {
+        field.value = jalaliInput(date); field.removeAttribute('aria-invalid');
+        field.dispatchEvent(new Event('input',{bubbles:true})); field.dispatchEvent(new Event('change',{bubbles:true}));
+        close(true);
+      }
+      function render() {
+        const label = labels(); picker.setAttribute('aria-label',label.title); trigger.setAttribute('aria-label',label.open);
+        previous.setAttribute('aria-label',label.previous); next.setAttribute('aria-label',label.next);
+        todayButton.textContent=label.today; clearButton.textContent=label.clear; clearButton.hidden=field.required;
+        caption.textContent=monthNames[language][viewMonth-1]+' '+localDigits(viewYear);
+        weekdayRow.replaceChildren(); weekdays[language].forEach(day=>{const cell=document.createElement('span');cell.textContent=day;weekdayRow.append(cell);});
+        days.replaceChildren();
+        const firstISO=parsePersianDate(viewYear+'/'+viewMonth+'/1');
+        const offset=(new Date(firstISO+'T12:00:00Z').getUTCDay()+1)%7;
+        for(let i=0;i<offset;i++){const blank=document.createElement('span');blank.className='date-empty';blank.setAttribute('aria-hidden','true');days.append(blank);}
+        const selected=readDate(field), current=today(), count=jalaliMonthLength(viewYear,viewMonth);
+        for(let day=1;day<=count;day++){
+          const date=parsePersianDate(viewYear+'/'+viewMonth+'/'+day); if(!date)continue;
+          const button=document.createElement('button');button.type='button';button.className='date-day';button.textContent=localDigits(day);button.dataset.date=date;
+          button.setAttribute('aria-label',pretty(date));button.setAttribute('aria-pressed',String(date===selected));
+          if(date===current)button.classList.add('is-today');days.append(button);
+        }
+      }
+      function moveMonth(amount) {
+        viewMonth+=amount;if(viewMonth<1){viewMonth=12;viewYear--;}else if(viewMonth>12){viewMonth=1;viewYear++;}render();
+      }
+      trigger.addEventListener('click',()=>{
+        if(!picker.hidden){close();return;}
+        document.querySelectorAll('.date-picker').forEach(other=>{if(other!==picker){other.hidden=true;other.closest('.date-control')?.querySelector('.date-picker-trigger')?.setAttribute('aria-expanded','false');}});
+        const date=readDate(field)||today(), p=parts(date);viewYear=Number(p.year);viewMonth=Number(p.month);render();picker.hidden=false;trigger.setAttribute('aria-expanded','true');
+        (days.querySelector('[aria-pressed="true"]')||days.querySelector('.date-day'))?.focus();
+      });
+      previous.addEventListener('click',()=>moveMonth(-1)); next.addEventListener('click',()=>moveMonth(1));
+      todayButton.addEventListener('click',()=>choose(today())); clearButton.addEventListener('click',()=>{field.value='';field.removeAttribute('aria-invalid');field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));close(true);});
+      days.addEventListener('click',event=>{const button=event.target.closest('[data-date]');if(button)choose(button.dataset.date);});
+      field.addEventListener('keydown',event=>{if(event.altKey&&event.key==='ArrowDown'){event.preventDefault();trigger.click();}});
+    });
+    document.addEventListener('pointerdown',event=>{if(!event.target.closest('.date-control'))document.querySelectorAll('.date-picker:not([hidden])').forEach(picker=>{picker.hidden=true;picker.closest('.date-control')?.querySelector('.date-picker-trigger')?.setAttribute('aria-expanded','false');});});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'){const picker=event.target.closest?.('.date-picker');if(picker&&!picker.hidden){event.preventDefault();picker.hidden=true;picker.closest('.date-control')?.querySelector('.date-picker-trigger')?.setAttribute('aria-expanded','false');}}});
+  }
+
   function readDate(field) {
     return field.value.trim() ? parsePersianDate(field.value) : '';
   }
   language = localStorage.getItem('expense-book-language-v1') === 'en' ? 'en' : 'fa';
   collectStaticCopy();
   applyStaticLanguage();
+  setupDatePickers();
   $('languageToggle').addEventListener('click', () => setLanguage(language === 'fa' ? 'en' : 'fa'));
   function id() { return 'tx-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12); }
   function notify(message,error=false,anchor='save') {
