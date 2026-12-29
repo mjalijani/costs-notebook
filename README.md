@@ -57,6 +57,11 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Then open [http://127.0.0.1:8000/Index.html](http://127.0.0.1:8000/Index.html). In this preview, expenses and categories are stored in that browser's `localStorage`. Lending and Google Drive backup features require an Apps Script deployment. Use synthetic data for the local demo.
 
+## Additional guides
+
+- [Add the app to an iPhone or Android home screen](docs/home-screen-installation.md)
+- [Copy-ready AI implementation prompt](docs/ai-implementation-prompt.md)
+
 ## Tests and checks
 
 The test suite uses Node.js built-in modules and does not require installing packages. Node.js 20 or later is recommended.
@@ -75,7 +80,7 @@ The tests cover source parsing, Jalali date conversion and month boundaries, gro
 | `Code.gs` | Apps Script storage, access checks, categories, lending, and backups |
 | `Index.html` | User interface, Jalali calendar, reports, and local demo mode |
 | `appsscript.json` | Apps Script runtime, time zone, and OAuth scopes |
-| `docs/screenshots/` | Screenshots using synthetic sample data |
+| `docs/` | Mobile home-screen guide, AI implementation prompt, and screenshots using synthetic sample data |
 | `tests/` | Dependency-free automated tests |
 | `tools/check-public.cjs` | Public-source privacy check |
 
