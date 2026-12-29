@@ -40,6 +40,16 @@ test('all grouped numbers use ASCII commas', () => {
   assert.equal(run('number(1256000)'), '1,256,000');
 });
 
+test('English labels keep Jalali dates and switch date digits to Latin', () => {
+  run("language = 'en'");
+  assert.equal(run("t('دفتر هزینه')"), 'Expense Notebook');
+  assert.equal(run("t('هزینه جدید')"), 'New expense');
+  assert.equal(run("jalaliInput('2026-12-29')"), '1405/10/08');
+  assert.match(run("pretty('2026-12-29')"), /1405/);
+  run("language = 'fa'");
+  assert.equal(run("jalaliInput('2026-12-29')"), '۱۴۰۵/۱۰/۰۸');
+});
+
 const context = vm.createContext({
   PropertiesService: { getScriptProperties: () => ({ getProperty: key =>
     key === 'CATEGORIES' ? '["سایر"]' : key === 'OWNER_EMAIL' ? 'owner@example.test' : null }) },

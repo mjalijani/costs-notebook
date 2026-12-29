@@ -2,12 +2,13 @@
 
 A personal, right-to-left expense tracker built with Google Apps Script and Google Sheets. It supports Jalali dates, monthly spending summaries, editable categories, a personal lending ledger, and Google Drive backups.
 
-The interface is in Persian and uses Iranian toman. The application is designed for a single owner and can be deployed without a separate server.
+The interface supports Persian and English, uses Iranian tomans, and is designed for a single owner. Deploy it without a separate server.
 
 ![Expense entry screen with synthetic sample data](docs/screenshots/entry.jpg)
 
 ## Features
 
+- Switch between Persian RTL and English LTR. The selected language is saved in the browser
 - Create, edit, and delete expenses with Jalali date entry and Tehran time-zone handling
 - View spending for the current Jalali month through the current day
 - Display amounts with comma-separated groups, for example `1,256,000`

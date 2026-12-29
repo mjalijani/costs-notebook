@@ -19,12 +19,13 @@
     .save-feedback{color:var(--accent);margin-top:10px;text-align:center}.save-feedback:empty{margin:0}
     html{font-family:'B Yekan',Tahoma,Arial,sans-serif}
     *,*::before,*::after{font-family:inherit}
-    .action-feedback{margin:8px 0 0;font-size:13px;width:100%;text-align:right}.transaction:has(.action-feedback){flex-wrap:wrap}.list-head:has(.action-feedback){flex-wrap:wrap}
+    .action-feedback{margin:8px 0 0;font-size:13px;width:100%;text-align:start}.transaction:has(.action-feedback){flex-wrap:wrap}.list-head:has(.action-feedback){flex-wrap:wrap}
+    html[dir=ltr] .jalali-date{text-align:left}html[dir=ltr] .amount input{text-align:left}
   </style>
 </head>
 <body>
 <main>
-  <header><div class="brand"><div class="mark" aria-hidden="true">◷</div><div><h1>دفتر هزینه</h1></div></div></header>
+  <header><div class="brand"><div class="mark" aria-hidden="true">◷</div><div><h1>دفتر هزینه</h1></div></div><button type="button" id="languageToggle" class="link language-toggle" aria-label="Switch language to English">English</button></header>
   <section class="stat" style="margin-bottom:20px" aria-label="مجموع هزینه‌های ماه جاری"><small>مجموع هزینه‌های ماه جاری</small><strong id="monthTotal" role="status" aria-live="polite">در حال دریافت…</strong></section>
   <div id="demoBanner" class="notice demo" hidden>نسخهٔ نمایشی • اطلاعات این حالت فقط در همین مرورگر ذخیره می‌شوند و به گوگل متصل نیستند.</div>
   <div id="status" class="notice" role="status" aria-live="polite" hidden></div>
@@ -92,9 +93,158 @@
 <script>
   'use strict';
   const $ = id => document.getElementById(id);
+  const englishText = {
+    'دفتر هزینه':'Expense Notebook', 'مجموع هزینه\u200cهای ماه جاری':'Current month spending',
+    'در حال دریافت…':'Loading…', 'نسخهٔ نمایشی • اطلاعات این حالت فقط در همین مرورگر ذخیره می\u200cشوند و به گوگل متصل نیستند.':'Demo mode • Data is stored in this browser only and is not connected to Google.',
+    'بخش\u200cهای دفتر هزینه':'Expense notebook sections', 'ثبت هزینه':'Add expense', 'گزارش و تراکنش\u200cها':'Reports & transactions',
+    'دسته\u200cبندی\u200cها':'Categories', 'طلب\u200cها و بدهی\u200cها':'Loans & debts', 'پشتیبان\u200cگیری':'Backups',
+    'هزینه جدید':'New expense', 'مبلغ به تومان':'Amount in tomans', 'بدون اعشار، به تومان':'Whole amounts in tomans',
+    'دسته\u200cبندی':'Category', 'انتخاب دسته\u200cبندی':'Select a category', '+ دسته جدید':'+ New category', 'دسته جدید':'New category',
+    'تاریخ هزینه (شمسی)':'Expense date (Jalali)', 'سال/ماه/روز، مثلاً ۱۴۰۵/۰۱/۰۱':'Year/month/day, for example 1405/01/01',
+    'توضیح ':'Note ', 'اختیاری':'optional', 'توضیح (اختیاری)':'Note (optional)', 'مثلاً خرید نان و میوه':'For example, groceries',
+    'انصراف از ویرایش':'Cancel editing', 'بازهٔ زمانی':'Date range', 'ماه جاری شمسی':'Current Jalali month',
+    'امروز':'Today', '۷ روز اخیر':'Last 7 days', 'همهٔ زمان\u200cها':'All time', 'بازهٔ دلخواه':'Custom range', 'همهٔ دسته\u200cها':'All categories',
+    'از تاریخ (شمسی)':'From date (Jalali)', 'تا تاریخ (شمسی)':'To date (Jalali)', 'مجموع هزینه در بازهٔ انتخابی':'Total spending in selected range',
+    'تومان':'tomans', 'تعداد تراکنش\u200cها':'Transactions', 'هزینهٔ ثبت\u200cشده':'recorded expenses', 'هزینه به تفکیک دسته':'Spending by category',
+    'توضیح':'Note',
+    'روند هزینه\u200cها':'Spending over time', 'گروه\u200cبندی زمانی گزارش':'Report time grouping', 'روزانه':'Daily', 'هفتگی':'Weekly', 'ماهانه':'Monthly',
+    'تراکنش\u200cها':'Transactions', 'به\u200cروزرسانی':'Refresh', 'خروجی CSV':'Export CSV', 'نمایش بیشتر':'Show more',
+    'ویرایش دسته\u200cبندی\u200cها':'Manage categories', 'با دکمه\u200cهای ↑ و ↓ ترتیب دسته\u200cها را تغییر بده؛ ترتیب جدید خودکار ذخیره می\u200cشود. با تغییر نام دسته، هزینه\u200cهای قبلی آن هم به\u200cروز می\u200cشوند.':'Use ↑ and ↓ to reorder categories. Changes are saved automatically. Renaming a category also updates existing expenses.',
+    'پول\u200cهایی که قرض داده\u200cای یا گرفته\u200cای و بازپرداخت\u200cهای آن\u200cها را اینجا ثبت کن. مبالغ به تومان هستند.':'Track money you have lent or borrowed, including repayments. Amounts are in tomans.',
+    'مجموع طلب باقی\u200cمانده':'Outstanding receivables', 'مجموع بدهی باقی\u200cمانده':'Outstanding debts', 'ثبت طلب یا بدهی جدید':'Add a loan or debt',
+    'نوع حساب':'Account type', 'طلب دارم (قرض داده\u200cام)':'I lent money (receivable)', 'بدهکارم (قرض گرفته\u200cام)':'I borrowed money (payable)',
+    'نام شخص':'Person', 'نام طرف حساب':'Person name', 'مبلغ اصلی به تومان':'Original amount in tomans', 'تاریخ (شمسی)':'Date (Jalali)',
+    'سررسید (شمسی، اختیاری)':'Due date (Jalali, optional)', 'ثبت حساب':'Save account', 'حساب اشخاص':'People and balances',
+    'فهرست طلب\u200cها و بدهی\u200cها':'Loans and debts', 'جست\u200cوجوی شخص':'Search people', 'وضعیت':'Status', 'تسویه\u200cنشده\u200cها':'Open',
+    'همه حساب\u200cها':'All accounts', 'تسویه\u200cشده\u200cها':'Settled', 'سررسید گذشته':'Overdue', 'طلب\u200cها':'Receivables', 'بدهی\u200cها':'Payables',
+    'پشتیبان\u200cگیری در گوگل درایو':'Google Drive backups',
+    'یک نسخه مستقل از همه تراکنش\u200cها، طلب\u200cها، بدهی\u200cها، بازپرداخت\u200cها و ترتیب دسته\u200cبندی\u200cها در حساب گوگل شما ذخیره می\u200cشود.':'Create a separate snapshot of expenses, loans, repayments, and category order in your Google Drive.',
+    'ساخت نسخه پشتیبان':'Create backup', 'ثبت بازپرداخت':'Record repayment', 'مبلغ بازپرداخت به تومان':'Repayment amount in tomans',
+    'تاریخ بازپرداخت (شمسی)':'Repayment date (Jalali)', 'نام دسته':'Category name', 'افزودن':'Add', 'انصراف':'Cancel',
+    'این هزینه حذف شود؟':'Delete this expense?', 'این کار قابل بازگشت نیست.':'This action cannot be undone.', 'حذف هزینه':'Delete expense',
+    'مثلاً آموزش':'For example, education', 'مثلاً ۱,۰۰۰,۰۰۰':'For example, 1,000,000', 'سال/ماه/روز':'YYYY/MM/DD',
+    '۱۴۰۵/۰۱/۰۱':'1405/01/01', '۱۴۰۵/۱۰/۰۸':'1405/10/08', '۰':'0',
+    'خوراک و خرید خانه':'Groceries & household', 'حمل\u200cونقل':'Transportation', 'قبض و اینترنت':'Utilities & internet',
+    'خانه و اجاره':'Home & rent', 'سلامت':'Health', 'تفریح':'Leisure', 'پوشاک':'Clothing', 'سایر':'Other',
+    'در حال ذخیره…':'Saving…', 'ذخیرهٔ تغییرات':'Save changes', 'نام دسته معتبر نیست.':'The category name is invalid.',
+    'جابه\u200cجایی معتبر نیست.':'The category move is invalid.', 'دسته\u200cبندی پیدا نشد.':'Category not found.', 'این نام از قبل وجود دارد.':'This name already exists.',
+    'نام دسته\u200cبندی معتبر نیست؛ حداکثر ۴۰ نویسه.':'The category name is invalid. Use up to 40 characters.',
+    'انتقال به بالا: ':'Move up: ', 'انتقال به پایین: ':'Move down: ', 'ویرایش':'Edit', 'ویرایش ':'Edit ', ' تومان':' tomans',
+    'در این بازه هزینه\u200cای ثبت نشده.':'No expenses in this range.', '٪':'%', 'تاریخ شمسی معتبر وارد کن، مثلاً ۱۴۰۵/۰۱/۰۱.':'Enter a valid Jalali date, for example 1405/01/01.',
+    'تاریخ شروع باید قبل از پایان باشد.':'The start date must be before the end date.', ' تا ':' to ', 'از ':'From ', 'تا ':'Through ',
+    'همهٔ هزینه\u200cهای ثبت\u200cشده':'All recorded expenses', 'هفتهٔ ':'Week of ', 'نمایش ۱۲ بازهٔ دارای هزینهٔ اخیر':'Showing the 12 most recent periods with expenses.',
+    'هنوز هزینه\u200cای در این بازه نیست.':'No expenses in this range yet.', 'حذف':'Delete', 'یک مبلغ صحیح و مثبت به تومان وارد کن؛ حداکثر هزار میلیارد تومان.':'Enter a positive whole amount in tomans, up to one trillion.',
+    'تغییرات هزینه ذخیره شد.':'Expense changes saved.', 'هزینه ذخیره شد.':'Expense saved.', 'ذخیره تأیید نشد. اتصال را بررسی کن و دوباره ثبت را بزن.':'Save could not be confirmed. Check your connection and try again.',
+    'آخرین پشتیبان: ':'Latest backup: ', ' رکورد':' records', 'باز کردن نسخه پشتیبان در گوگل درایو':'Open backup in Google Drive',
+    'دریافت اطلاعات پشتیبان انجام نشد.':'Could not load backup information.', 'پشتیبان\u200cگیری در گوگل درایو فقط در نسخه متصل به گوگل فعال است.':'Google Drive backups are available only in the Apps Script deployment.',
+    'در حال ساخت نسخه پشتیبان…':'Creating backup…', 'نسخه پشتیبان در گوگل درایو ذخیره شد.':'Backup saved to Google Drive.',
+    'ساخت نسخه پشتیبان تأیید نشد.':'Backup creation could not be confirmed.', 'ویرایش هزینه':'Edit expense', 'هزینه حذف شد.':'Expense deleted.',
+    'ویرایش دسته\u200cبندی':'Edit category', 'ذخیره تغییرات':'Save changes', 'ترتیب دسته\u200cبندی\u200cها ذخیره شد.':'Category order saved.',
+    'ذخیره ترتیب انجام نشد. دوباره تلاش کن.':'Could not save the category order. Try again.', 'دسته\u200cبندی اضافه شد.':'Category added.',
+    'نام دسته\u200cبندی و هزینه\u200cهای آن به\u200cروز شد.':'Category renamed and existing expenses updated.', 'اطلاعات به\u200cروز شد.':'Data refreshed.',
+    'دریافت اطلاعات انجام نشد. دوباره تلاش کن.':'Could not load data. Try again.', 'طلب: ':'Receivable: ', ' • بدهی: ':' • Payable: ',
+    'خالص: ':'Net: ', ' طلب داری':' receivable', ' بدهکاری':' payable', 'خالص حساب: برابر':'Net balance: even',
+    'حساب باز با اشخاص نداری.':'No outstanding balances with people.', 'حسابی با این شرایط ثبت نشده است.':'No accounts match these filters.',
+    'طلب دارم':'I lent', 'بدهکارم':'I borrowed', 'مبلغ اصلی: ':'Original: ', ' • بازپرداخت: ':' • Repaid: ', 'سررسید: ':'Due: ',
+    ' • سررسید گذشته':' • overdue', 'تاریخچه بازپرداخت\u200cها (':'Repayment history (', 'مانده: ':'Balance: ', 'تسویه شده':'Settled',
+    'ثبت دریافت':'Record receipt', 'ثبت پرداخت':'Record payment', 'اطلاعات به\u200cروز است.':'Data is up to date.', 'دریافت اطلاعات انجام نشد. ':'Could not load data. ',
+    'مبلغ صحیح و مثبت به تومان وارد کن؛ حداکثر هزار میلیارد.':'Enter a positive whole amount in tomans, up to one trillion.', 'تاریخ شمسی معتبر وارد کن.':'Enter a valid Jalali date.',
+    'سررسید نباید قبل از تاریخ ثبت باشد.':'The due date cannot be earlier than the account date.', 'نام شخص را وارد کن.':'Enter a person name.',
+    'حساب ذخیره شد.':'Account saved.', 'ذخیره تأیید نشد؛ دوباره تلاش کن. ':'Save could not be confirmed. Try again. ', 'ویرایش حساب':'Edit account',
+    'ثبت دریافت از ':'Record receipt from ', 'ثبت پرداخت به ':'Record payment to ', 'تاریخ شمسی معتبر، از تاریخ ثبت حساب به بعد وارد کن.':'Enter a valid Jalali date on or after the account date.',
+    'مبلغ بیشتر از مانده حساب است.':'The amount exceeds the outstanding balance.', 'بازپرداخت ذخیره شد و مانده به\u200cروز شد.':'Repayment saved and balance updated.',
+    'شناسه تراکنش معتبر نیست.':'The transaction ID is invalid.', 'تاریخ معتبر نیست.':'The date is invalid.',
+    'مبلغ باید عدد صحیح مثبت و حداکثر هزار میلیارد تومان باشد.':'The amount must be a positive whole number of up to one trillion tomans.',
+    'دسته‌بندی معتبر نیست.':'The category is invalid.', 'توضیح حداکثر ۳۰۰ نویسه است.':'Notes can be up to 300 characters.',
+    'دسترسی مجاز نیست. تنظیمات مالک و استقرار را بررسی کنید.':'Access denied. Check the owner and deployment settings.',
+    'فقط مالک می\u200cتواند تنظیمات را تغییر دهد.':'Only the owner can change setup.', 'ابتدا تابع setup را اجرا کنید.':'Run setup first.',
+    'نوع حساب معتبر نیست.':'The account type is invalid.', 'شناسه معتبر نیست.':'The ID is invalid.',
+    'شناسه بازپرداخت معتبر نیست.':'The repayment ID is invalid.', 'مبلغ نمی\u200cتواند کمتر از بازپرداخت\u200cهای ثبت\u200cشده باشد.':'The amount cannot be less than repayments already recorded.',
+    'تاریخ ثبت نباید بعد از بازپرداخت\u200cها باشد.':'The account date cannot be later than its repayments.',
+    'نوع حساب دارای بازپرداخت قابل تغییر نیست.':'The account type cannot be changed after repayments are recorded.',
+    'حساب پیدا نشد.':'Account not found.', 'بازپرداخت بیشتر از مانده حساب است.':'The repayment exceeds the outstanding balance.',
+    'تاریخ بازپرداخت قبل از تاریخ حساب است.':'The repayment date cannot be earlier than the account date.',
+    'تعداد بازپرداخت\u200cهای این حساب به سقف رسیده است.':'This account has reached the repayment limit.'
+  };
+  let language = 'fa';
+  let staticTextNodes = [];
+  let staticAttributes = [];
+  let lastBackupInfo = null;
+  function t(text) { return language === 'en' ? (englishText[text] || text) : text; }
+  function categoryLabel(name) { return t(name); }
+  function collectStaticCopy() {
+    staticTextNodes = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.parentElement && node.parentElement.closest('script,style')) continue;
+      if (node.nodeValue.trim()) staticTextNodes.push([node, node.nodeValue]);
+    }
+    staticAttributes = [];
+    document.querySelectorAll('[placeholder],[aria-label],[title]').forEach(element => {
+      ['placeholder','aria-label','title'].forEach(attribute => {
+        if (element.hasAttribute(attribute)) staticAttributes.push([element, attribute, element.getAttribute(attribute)]);
+      });
+    });
+  }
+  function applyStaticLanguage() {
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === 'en' ? 'ltr' : 'rtl';
+    staticTextNodes.forEach(([node, original]) => { if (node.isConnected) node.nodeValue = t(original); });
+    staticAttributes.forEach(([element, attribute, original]) => { if (element.isConnected) element.setAttribute(attribute, t(original)); });
+    document.title = t('دفتر هزینه');
+    $('languageToggle').textContent = language === 'fa' ? 'English' : 'فارسی';
+    $('languageToggle').setAttribute('aria-label', language === 'fa' ? 'Switch language to English' : 'تغییر زبان به فارسی');
+  }
+  function serverErrorDetail(error) {
+    const message = String(error && error.message || error || '');
+    if (language === 'fa') return message ? '\n' + message : '';
+    return englishText[message] ? ' ' + englishText[message] : '';
+  }
+  function localizedError(error, fallback) {
+    const message = String(error && error.message || error || '');
+    if (language === 'fa') return message || fallback;
+    return englishText[message] || englishText[fallback] || 'Please review your input and try again.';
+  }
+  function setLanguage(next) {
+    if (!['fa','en'].includes(next) || next === language) return;
+    language = next;
+    localStorage.setItem('expense-book-language-v1', language);
+    applyStaticLanguage();
+    document.querySelectorAll('.jalali-date').forEach(field => { const value = readDate(field); if (value) field.value = jalaliInput(value); });
+    clearFeedback();
+    $('saveFeedback').textContent = '';
+    $('formTitle').textContent = t(editId ? 'ویرایش هزینه' : 'هزینه جدید');
+    $('save').textContent = busy ? t('در حال ذخیره…') : editId ? t('ذخیرهٔ تغییرات') : t('ثبت هزینه');
+    $('cancelEdit').textContent = t('انصراف از ویرایش');
+    $('cancelDelete').textContent = t('انصراف');
+    $('closeCategory').textContent = t('انصراف');
+    $('categoryDialogTitle').textContent = t(editingCategory === null ? 'دسته جدید' : 'ویرایش دسته\u200cبندی');
+    $('addCategory').textContent = t(editingCategory === null ? 'افزودن' : 'ذخیره تغییرات');
+    $('backupButton').textContent = t('ساخت نسخه پشتیبان');
+    fillSelect($('category'), state.categories, 'انتخاب دسته\u200cبندی');
+    fillSelect($('categoryFilter'), state.categories, 'همهٔ دسته\u200cها');
+    render();
+    if (loansLoaded) {
+      renderLoans();
+      loanMsg('loanMessage', '');
+      loanMsg('loanFormMessage', '');
+      loanMsg('loanPaymentMessage', '');
+      $('loanFormTitle').textContent = t(loanEdit ? 'ویرایش حساب' : 'ثبت طلب یا بدهی جدید');
+      $('loanSave').textContent = t(loanEdit ? 'ذخیره تغییرات' : 'ثبت حساب');
+      $('loanCancel').textContent = t('انصراف از ویرایش');
+      if (loanPayTarget) {
+        const loan = loans.find(item => item.id === loanPayTarget);
+        if (loan) {
+          $('loanPaymentTitle').textContent = t(loan.type === 'receivable' ? 'ثبت دریافت از ' : 'ثبت پرداخت به ') + loan.person;
+          $('loanPaymentBalance').textContent = t('مانده: ') + loanMoney(loanBalance(loan));
+        }
+      }
+    }
+    if (lastBackupInfo) showBackup(lastBackupInfo);
+  }
   const digits = value => String(value).replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c));
   const number = value => new Intl.NumberFormat('en-US').format(value);
-  const dateFormat = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {timeZone:'Asia/Tehran', year:'numeric', month:'long', day:'numeric'});
   const calendarParts = new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn', {timeZone:'Asia/Tehran', year:'numeric', month:'numeric', day:'numeric'});
   const demo = !(window.google && google.script && google.script.run);
   let state = {transactions:[], categories:[]}, editId = null, draftId = null, pendingDelete = null, pageSize = 30, busy = false, editingCategory = null;
@@ -104,13 +254,14 @@
   function shift(date, count) { const d = atNoon(date); d.setUTCDate(d.getUTCDate()+count); return iso(d); }
   function parts(date) { const p = {}; calendarParts.formatToParts(atNoon(date)).forEach(x => { p[x.type] = x.value; }); return p; }
   function monthStart(date) { return shift(date, 1-Number(parts(date).day)); }
-  function pretty(date) { return dateFormat.format(atNoon(date)); }
+  function pretty(date) { return new Intl.DateTimeFormat(language === 'en' ? 'en-US-u-ca-persian-nu-latn' : 'fa-IR-u-ca-persian', {timeZone:'Asia/Tehran', year:'numeric', month:'long', day:'numeric'}).format(atNoon(date)); }
 
   function persianInput(date) {
     const {year, month, day} = parts(date);
     return [year, month, day].map(value => value.padStart(2, '0'))
       .join('/').replace(/[0-9]/g, digit => '۰۱۲۳۴۵۶۷۸۹'[digit]);
   }
+  function jalaliInput(date) { return language === 'en' ? digits(persianInput(date)) : persianInput(date); }
 
   function parsePersianDate(value) {
     const match = digits(value).trim().match(/^(\d{1,4})\s*[/-]\s*(\d{1,2})\s*[/-]\s*(\d{1,2})$/);
@@ -138,6 +289,10 @@
   function readDate(field) {
     return field.value.trim() ? parsePersianDate(field.value) : '';
   }
+  language = localStorage.getItem('expense-book-language-v1') === 'en' ? 'en' : 'fa';
+  collectStaticCopy();
+  applyStaticLanguage();
+  $('languageToggle').addEventListener('click', () => setLanguage(language === 'fa' ? 'en' : 'fa'));
   function id() { return 'tx-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12); }
   function notify(message,error=false,anchor='save') {
     document.querySelectorAll('.action-feedback').forEach(el=>el.remove());$('status').hidden=true;
@@ -151,7 +306,7 @@
   }
   function clearFeedback(){document.querySelectorAll('.action-feedback').forEach(el=>el.remove());}
   function moveFeedbackButton(name,direction){return Array.from($('categoryList').querySelectorAll('[data-move]')).find(el=>el.dataset.move===name&&Number(el.dataset.direction)===direction);}
-  function setBusy(value) {busy=value; ['save','newCategory','addCategory','refresh','confirmDelete','cancelDelete','closeCategory','cancelEdit','manageNewCategory','backupButton'].forEach(key => $(key).disabled=value); document.querySelectorAll('[data-edit],[data-delete],[data-rename],[data-move]').forEach(el=>el.disabled=value||el.dataset.edge==='true'); $('save').textContent=value?'در حال ذخیره…':editId?'ذخیرهٔ تغییرات':'ثبت هزینه';}
+  function setBusy(value) {busy=value; ['save','newCategory','addCategory','refresh','confirmDelete','cancelDelete','closeCategory','cancelEdit','manageNewCategory','backupButton'].forEach(key => $(key).disabled=value); document.querySelectorAll('[data-edit],[data-delete],[data-rename],[data-move]').forEach(el=>el.disabled=value||el.dataset.edge==='true'); $('save').textContent=value?t('در حال ذخیره…'):editId?t('ذخیرهٔ تغییرات'):t('ثبت هزینه');}
   function demoCall(method, arg) {
     const storageKey='expense-book-demo-v1';
     let data=JSON.parse(localStorage.getItem(storageKey)||'null') || {transactions:[],categories:['خوراک و خرید خانه','حمل‌ونقل','قبض و اینترنت','خانه و اجاره','سلامت','تفریح','پوشاک','سایر'],currency:'تومان'};
@@ -173,8 +328,8 @@
     localStorage.setItem(storageKey,JSON.stringify(data)); return ['addCategory','moveCategory'].includes(method)?data.categories:data;
   }
   function call(method, arg) {return new Promise((resolve,reject)=>{if(demo){try{resolve(demoCall(method,arg));}catch(e){reject(e);}return;}const runner=google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);if(arg===undefined)runner[method]();else runner[method](arg);});}
-  function fillSelect(element, items, placeholder) {const previous=element.value;element.replaceChildren();const first=new Option(placeholder,'');element.add(first);items.forEach(item=>element.add(new Option(item,item)));if(items.includes(previous))element.value=previous;}
-  function accept(data) {state=data;fillSelect($('category'),state.categories,'انتخاب دسته‌بندی');fillSelect($('categoryFilter'),state.categories,'همهٔ دسته‌ها');$('category').disabled=false;render();}
+  function fillSelect(element, items, placeholder) {const previous=element.value;element.replaceChildren();const first=new Option(t(placeholder),'');element.add(first);items.forEach(item=>element.add(new Option(categoryLabel(item),item)));if(items.includes(previous))element.value=previous;}
+  function accept(data) {state=data;fillSelect($('category'),state.categories,'انتخاب دسته\u200cبندی');fillSelect($('categoryFilter'),state.categories,'همهٔ دسته\u200cها');$('category').disabled=false;render();}
   function tab(which) {clearFeedback();['entry','report','categories','loans','backup'].forEach(key=>{$(key+'Panel').hidden=key!==which;$(key+'Tab').setAttribute('aria-selected',String(key===which));});render();}
   function renderCategories() {
     const list=$('categoryList');list.replaceChildren();
@@ -188,45 +343,46 @@
         move.dataset.move=name;move.dataset.direction=String(direction);
         const edge=index+direction<0||index+direction>=state.categories.length;
         move.dataset.edge=String(edge);move.disabled=busy||edge;
-        move.setAttribute('aria-label',(direction===-1?'انتقال به بالا: ':'انتقال به پایین: ')+name);
+        move.setAttribute('aria-label',t(direction===-1?'انتقال به بالا: ':'انتقال به پایین: ')+categoryLabel(name));
         actions.append(move);
       });
-      const button=document.createElement('button');button.type='button';button.className='link';button.textContent='ویرایش';button.dataset.rename=name;button.disabled=busy;button.setAttribute('aria-label','ویرایش '+name);
+      label.textContent=categoryLabel(name);
+      const button=document.createElement('button');button.type='button';button.className='link';button.textContent=t('ویرایش');button.dataset.rename=name;button.disabled=busy;button.setAttribute('aria-label',t('ویرایش ')+categoryLabel(name));
       actions.append(button);row.append(label,actions);list.append(row);
     });
   }
   function renderMonthTotal() {
     const end=today(), start=monthStart(end);
     const total=state.transactions.filter(x=>x.date>=start&&x.date<=end).reduce((sum,x)=>sum+x.amount,0);
-    $('monthTotal').textContent=number(total)+' تومان';
+    $('monthTotal').textContent=number(total)+' '+t('تومان');
   }
   function range() {const end=today();switch($('period').value){case 'today':return [end,end];case 'week':return [shift(end,-6),end];case 'month':return [monthStart(end),end];case 'custom':return [readDate($('fromDate')),readDate($('toDate'))];default:return ['',''];}}
   function filtered() {const [from,to]=range();if(from===null||to===null)return [];return state.transactions.filter(x=>(!from||x.date>=from)&&(!to||x.date<=to)&&(!$('categoryFilter').value||x.category===$('categoryFilter').value)).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));}
-  function barChart(target, items, total, percent) {target.replaceChildren();if(!items.length){const p=document.createElement('p');p.className='empty';p.textContent='در این بازه هزینه‌ای ثبت نشده.';target.append(p);return;}const max=Math.max(...items.map(x=>x[1]),1);items.forEach(([label,amount])=>{const row=document.createElement('div');row.className='bar-row';const caption=document.createElement('div');caption.className='bar-label';const name=document.createElement('span');name.textContent=label;const value=document.createElement('span');value.textContent=number(amount)+(percent?' · '+number(Math.round(amount/total*100))+'٪':'');caption.append(name,value);const track=document.createElement('div');track.className='track';const fill=document.createElement('div');fill.className='fill';fill.style.width=(amount/max*100)+'%';track.append(fill);row.append(caption,track);target.append(row);});}
+  function barChart(target, items, total, percent) {target.replaceChildren();if(!items.length){const p=document.createElement('p');p.className='empty';p.textContent=t('در این بازه هزینه\u200cای ثبت نشده.');target.append(p);return;}const max=Math.max(...items.map(x=>x[1]),1);items.forEach(([label,amount])=>{const row=document.createElement('div');row.className='bar-row';const caption=document.createElement('div');caption.className='bar-label';const name=document.createElement('span');name.textContent=label;const value=document.createElement('span');value.textContent=number(amount)+(percent?' · '+number(Math.round(amount/total*100))+t('٪'):'');caption.append(name,value);const track=document.createElement('div');track.className='track';const fill=document.createElement('div');fill.className='fill';fill.style.width=(amount/max*100)+'%';track.append(fill);row.append(caption,track);target.append(row);});}
   function render() {
     renderMonthTotal();renderCategories();
     const rows=filtered(), [from,to]=range(), total=rows.reduce((sum,x)=>sum+x.amount,0);
     $('customDates').hidden=$('period').value!=='custom';
     $('rangeNote').textContent = from === null || to === null
-      ? 'تاریخ شمسی معتبر وارد کن، مثلاً ۱۴۰۵/۰۱/۰۱.'
+      ? t('تاریخ شمسی معتبر وارد کن، مثلاً ۱۴۰۵/۰۱/۰۱.')
       : from && to
-        ? (from > to ? 'تاریخ شروع باید قبل از پایان باشد.' : pretty(from) + ' تا ' + pretty(to))
-        : from ? 'از ' + pretty(from) : to ? 'تا ' + pretty(to) : 'همهٔ هزینه‌های ثبت‌شده';
+        ? (from > to ? t('تاریخ شروع باید قبل از پایان باشد.') : pretty(from) + t(' تا ') + pretty(to))
+        : from ? t('از ')+pretty(from) : to ? t('تا ')+pretty(to) : t('همهٔ هزینه\u200cهای ثبت\u200cشده');
     $('total').textContent=number(total);$('count').textContent=number(rows.length);
     const categories={}, times={};rows.forEach(x=>{categories[x.category]=(categories[x.category]||0)+x.amount;let key=x.date;if($('grouping').value==='month')key=monthStart(key);if($('grouping').value==='week'){const day=atNoon(key).getUTCDay();key=shift(key,-((day+1)%7));}times[key]=(times[key]||0)+x.amount;});
-    barChart($('categoryChart'),Object.entries(categories).sort((a,b)=>b[1]-a[1]),total,true);
+    barChart($('categoryChart'),Object.entries(categories).map(([name,amount])=>[categoryLabel(name),amount]).sort((a,b)=>b[1]-a[1]),total,true);
     const timeEntries=Object.entries(times).sort((a,b)=>a[0].localeCompare(b[0]));
-    const timeItems=timeEntries.slice(-12).map(([date,amount])=>[$('grouping').value==='month'?new Intl.DateTimeFormat('fa-IR',{month:'long',year:'numeric',timeZone:'Asia/Tehran'}).format(atNoon(date)):$('grouping').value==='week'?'هفتهٔ '+pretty(date):pretty(date),amount]);
+    const timeItems=timeEntries.slice(-12).map(([date,amount])=>[$('grouping').value==='month'?new Intl.DateTimeFormat(language==='en'?'en-US-u-ca-persian-nu-latn':'fa-IR-u-ca-persian',{month:'long',year:'numeric',timeZone:'Asia/Tehran'}).format(atNoon(date)):$('grouping').value==='week'?t('هفتهٔ ')+pretty(date):pretty(date),amount]);
     barChart($('timeChart'),timeItems,total,false);
-    if(timeEntries.length>12){const hint=document.createElement('small');hint.textContent='نمایش ۱۲ بازهٔ دارای هزینهٔ اخیر';$('timeChart').append(hint);}
+    if(timeEntries.length>12){const hint=document.createElement('small');hint.textContent=t('نمایش ۱۲ بازهٔ دارای هزینهٔ اخیر');$('timeChart').append(hint);}
     const list=$('transactions');list.replaceChildren();
-    if(!rows.length){const p=document.createElement('p');p.className='empty';p.textContent='هنوز هزینه‌ای در این بازه نیست.';list.append(p);}
-    rows.slice(0,pageSize).forEach(x=>{const row=document.createElement('div');row.className='transaction';const detail=document.createElement('div');const title=document.createElement('strong');title.textContent=x.category;const date=document.createElement('small');date.textContent=pretty(x.date);detail.append(title,date);if(x.note){const note=document.createElement('small');note.textContent=x.note;detail.append(note);}const price=document.createElement('div');price.className='price';const amount=document.createElement('strong');amount.textContent=number(x.amount)+' تومان';const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.className='link';edit.textContent='ویرایش';edit.dataset.edit=x.id;edit.disabled=busy;const del=document.createElement('button');del.className='link danger';del.textContent='حذف';del.dataset.delete=x.id;del.disabled=busy;actions.append(edit,del);price.append(amount,actions);row.append(detail,price);list.append(row);});
+    if(!rows.length){const p=document.createElement('p');p.className='empty';p.textContent=t('هنوز هزینه\u200cای در این بازه نیست.');list.append(p);}
+    rows.slice(0,pageSize).forEach(x=>{const row=document.createElement('div');row.className='transaction';const detail=document.createElement('div');const title=document.createElement('strong');title.textContent=categoryLabel(x.category);const date=document.createElement('small');date.textContent=pretty(x.date);detail.append(title,date);if(x.note){const note=document.createElement('small');note.textContent=x.note;detail.append(note);}const price=document.createElement('div');price.className='price';const amount=document.createElement('strong');amount.textContent=number(x.amount)+' '+t('تومان');const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.className='link';edit.textContent=t('ویرایش');edit.dataset.edit=x.id;edit.disabled=busy;const del=document.createElement('button');del.className='link danger';del.textContent=t('حذف');del.dataset.delete=x.id;del.disabled=busy;actions.append(edit,del);price.append(amount,actions);row.append(detail,price);list.append(row);});
     $('more').hidden=rows.length<=pageSize;$('export').disabled=!rows.length;
   }
-  function resetForm() {editId=null;draftId=null;$('expenseForm').reset();$('date').value=persianInput(today());$('date').removeAttribute('aria-invalid');$('formTitle').textContent='هزینه جدید';$('cancelEdit').hidden=true;}
+  function resetForm() {editId=null;draftId=null;$('expenseForm').reset();$('date').value=jalaliInput(today());$('date').removeAttribute('aria-invalid');$('formTitle').textContent=t('هزینه جدید');$('cancelEdit').textContent=t('انصراف از ویرایش');$('cancelEdit').hidden=true;}
   $('expenseForm').addEventListener('input', () => { $('saveFeedback').textContent = '';clearFeedback(); });
-  $('expenseForm').addEventListener('submit',async event=>{event.preventDefault();if(busy)return;$('saveFeedback').textContent='';const raw=digits($('amount').value).replace(/[,٬\s]/g,'');const amount=Number(raw);if(!/^\d+$/.test(raw)||!Number.isSafeInteger(amount)||amount<=0||amount>1000000000000){notify('یک مبلغ صحیح و مثبت به تومان وارد کن؛ حداکثر هزار میلیارد تومان.',true);return;}const date=readDate($('date'));if(!date){$('date').setAttribute('aria-invalid','true');notify('تاریخ شمسی معتبر وارد کن، مثلاً ۱۴۰۵/۰۱/۰۱.',true);$('date').focus();return;}draftId=editId||draftId||id();const record={id:draftId,amount,date,category:$('category').value,note:$('note').value.trim()};setBusy(true);try{accept(await call('saveTransaction',record));const wasEditing=!!editId;resetForm();notify('');if(wasEditing){tab('report');notify('تغییرات هزینه ذخیره شد.',false,'transactions');}else{$('saveFeedback').textContent='هزینه ذخیره شد.';$('saveFeedback').scrollIntoView({block:'nearest'});}}catch(e){notify('ذخیره تأیید نشد. اتصال را بررسی کن و دوباره ثبت را بزن.\n'+e.message,true);}finally{setBusy(false);}});
+  $('expenseForm').addEventListener('submit',async event=>{event.preventDefault();if(busy)return;$('saveFeedback').textContent='';const raw=digits($('amount').value).replace(/[,٬\s]/g,'');const amount=Number(raw);if(!/^\d+$/.test(raw)||!Number.isSafeInteger(amount)||amount<=0||amount>1000000000000){notify(t('یک مبلغ صحیح و مثبت به تومان وارد کن؛ حداکثر هزار میلیارد تومان.'),true);return;}const date=readDate($('date'));if(!date){$('date').setAttribute('aria-invalid','true');notify(t('تاریخ شمسی معتبر وارد کن، مثلاً ۱۴۰۵/۰۱/۰۱.'),true);$('date').focus();return;}draftId=editId||draftId||id();const record={id:draftId,amount,date,category:$('category').value,note:$('note').value.trim()};setBusy(true);try{accept(await call('saveTransaction',record));const wasEditing=!!editId;resetForm();notify('');if(wasEditing){tab('report');notify(t('تغییرات هزینه ذخیره شد.'),false,'transactions');}else{$('saveFeedback').textContent=t('هزینه ذخیره شد.');$('saveFeedback').scrollIntoView({block:'nearest'});}}catch(e){notify(t('ذخیره تأیید نشد. اتصال را بررسی کن و دوباره ثبت را بزن.')+serverErrorDetail(e),true);}finally{setBusy(false);}});
   $('amount').addEventListener('input',()=>{const raw=digits($('amount').value).replace(/[,٬\s]/g,'');if(/^\d*$/.test(raw))$('amount').value=raw.replace(/\B(?=(\d{3})+(?!\d))/g,',');});
   ['date','fromDate','toDate'].forEach(key => {
     const field = $(key);
@@ -234,7 +390,7 @@
     field.addEventListener('change', () => {
       const date = readDate(field);
       field.removeAttribute('aria-invalid');
-      if (date) field.value = persianInput(date);
+      if (date) field.value = jalaliInput(date);
       if (date === null) field.setAttribute('aria-invalid', 'true');
     });
   });
@@ -242,34 +398,34 @@
   function showBackup(info) {
     const details=$('backupDetails');details.replaceChildren();if(!info)return;
     const text=document.createElement('p');text.className='muted';
-    const date=new Intl.DateTimeFormat('fa-IR-u-ca-persian',{timeZone:'Asia/Tehran',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(info.createdAt));
-    text.textContent='آخرین پشتیبان: '+date+' • '+number(info.count)+' رکورد';
-    const link=document.createElement('a');link.textContent='باز کردن نسخه پشتیبان در گوگل درایو';link.href=info.url;link.target='_blank';link.rel='noopener noreferrer';
+    const date=new Intl.DateTimeFormat(language==='en'?'en-US-u-ca-persian-nu-latn':'fa-IR-u-ca-persian',{timeZone:'Asia/Tehran',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(info.createdAt));
+    lastBackupInfo=info;text.textContent=t('آخرین پشتیبان: ')+date+' • '+number(info.count)+t(' رکورد');
+    const link=document.createElement('a');link.textContent=t('باز کردن نسخه پشتیبان در گوگل درایو');link.href=info.url;link.target='_blank';link.rel='noopener noreferrer';
     details.append(text,link);
   }
   $('backupTab').onclick=async()=>{
     tab('backup');if(backupInfoLoaded||busy)return;
-    try{if(!demo)showBackup(await call('getBackupInfo'));backupInfoLoaded=true;}catch(e){notify('دریافت اطلاعات پشتیبان انجام نشد.\n'+e.message,true,'backupButton');}
+    try{if(!demo)showBackup(await call('getBackupInfo'));backupInfoLoaded=true;}catch(e){notify(t('دریافت اطلاعات پشتیبان انجام نشد.')+serverErrorDetail(e),true,'backupButton');}
   };
   $('backupButton').onclick=async()=>{
     if(busy)return;clearFeedback();
-    if(demo){notify('پشتیبان‌گیری در گوگل درایو فقط در نسخه متصل به گوگل فعال است.',true,'backupButton');return;}
-    setBusy(true);$('backupButton').textContent='در حال ساخت نسخه پشتیبان…';
-    try{const info=await call('createBackup');showBackup(info);backupInfoLoaded=true;notify('نسخه پشتیبان در گوگل درایو ذخیره شد.',false,'backupButton');}
-    catch(e){notify('ساخت نسخه پشتیبان تأیید نشد.\n'+e.message,true,'backupButton');}
-    finally{setBusy(false);$('backupButton').textContent='ساخت نسخه پشتیبان';}
+    if(demo){notify(t('پشتیبان\u200cگیری در گوگل درایو فقط در نسخه متصل به گوگل فعال است.'),true,'backupButton');return;}
+    setBusy(true);$('backupButton').textContent=t('در حال ساخت نسخه پشتیبان…');
+    try{const info=await call('createBackup');showBackup(info);backupInfoLoaded=true;notify(t('نسخه پشتیبان در گوگل درایو ذخیره شد.'),false,'backupButton');}
+    catch(e){notify(t('ساخت نسخه پشتیبان تأیید نشد.')+serverErrorDetail(e),true,'backupButton');}
+    finally{setBusy(false);$('backupButton').textContent=t('ساخت نسخه پشتیبان');}
   };
   $('categoriesTab').onclick=()=>tab('categories');
   $('entryTab').onclick=()=>tab('entry');$('reportTab').onclick=()=>tab('report');$('cancelEdit').onclick=()=>{resetForm();setBusy(false);};
   ['period','categoryFilter','fromDate','toDate','grouping'].forEach(key=>$(key).addEventListener('change',()=>{pageSize=30;render();}));
   $('more').onclick=()=>{pageSize+=30;render();};
-  $('transactions').addEventListener('click',event=>{if(busy)return;const edit=event.target.closest('[data-edit]'),del=event.target.closest('[data-delete]');if(edit){$('saveFeedback').textContent='';const x=state.transactions.find(x=>x.id===edit.dataset.edit);editId=x.id;draftId=x.id;$('amount').value=number(x.amount);$('category').value=x.category;$('date').value=persianInput(x.date);$('date').removeAttribute('aria-invalid');$('note').value=x.note;$('formTitle').textContent='ویرایش هزینه';$('cancelEdit').hidden=false;setBusy(false);tab('entry');$('amount').focus();}if(del){clearFeedback();pendingDelete=del.dataset.delete;$('cancelDelete').textContent='انصراف';$('deleteDialog').showModal();}});
+  $('transactions').addEventListener('click',event=>{if(busy)return;const edit=event.target.closest('[data-edit]'),del=event.target.closest('[data-delete]');if(edit){$('saveFeedback').textContent='';const x=state.transactions.find(x=>x.id===edit.dataset.edit);editId=x.id;draftId=x.id;$('amount').value=number(x.amount);$('category').value=x.category;$('date').value=jalaliInput(x.date);$('date').removeAttribute('aria-invalid');$('note').value=x.note;$('formTitle').textContent=t('ویرایش هزینه');$('cancelEdit').hidden=false;setBusy(false);tab('entry');$('amount').focus();}if(del){clearFeedback();pendingDelete=del.dataset.delete;$('cancelDelete').textContent=t('انصراف');$('deleteDialog').showModal();}});
   $('cancelDelete').onclick=()=>{$('deleteDialog').close();pendingDelete=null;};
-  $('confirmDelete').onclick=async()=>{if(busy||!pendingDelete)return;setBusy(true);try{accept(await call('deleteTransaction',pendingDelete));if(editId===pendingDelete)resetForm();pendingDelete=null;$('deleteDialog').close();notify('هزینه حذف شد.',false,'transactions');}catch(e){notify(e.message,true,'confirmDelete');}finally{setBusy(false);}};
+  $('confirmDelete').onclick=async()=>{if(busy||!pendingDelete)return;setBusy(true);try{accept(await call('deleteTransaction',pendingDelete));if(editId===pendingDelete)resetForm();pendingDelete=null;$('deleteDialog').close();notify(t('هزینه حذف شد.'),false,'transactions');}catch(e){notify(localizedError(e,'ذخیره تأیید نشد. اتصال را بررسی کن و دوباره ثبت را بزن.'),true,'confirmDelete');}finally{setBusy(false);}};
   function openCategory(name=null) {
-    if(busy)return;clearFeedback();$('closeCategory').textContent='انصراف';editingCategory=name;$('categoryName').value=name||'';
-    $('categoryDialogTitle').textContent=name===null?'دسته جدید':'ویرایش دسته‌بندی';
-    $('addCategory').textContent=name===null?'افزودن':'ذخیره تغییرات';
+    if(busy)return;clearFeedback();$('closeCategory').textContent=t('انصراف');editingCategory=name;$('categoryName').value=name||'';
+    $('categoryDialogTitle').textContent=t(name===null?'دسته جدید':'ویرایش دسته\u200cبندی');
+    $('addCategory').textContent=t(name===null?'افزودن':'ذخیره تغییرات');
     $('categoryDialog').showModal();$('categoryName').focus();
   }
   $('newCategory').onclick=()=>openCategory();$('manageNewCategory').onclick=()=>openCategory();
@@ -279,8 +435,8 @@
     if(move){
       clearFeedback();const name=move.dataset.move,direction=Number(move.dataset.direction);setBusy(true);
       try {
-        state.categories=await call('moveCategory',{name,direction});accept(state);notify('ترتیب دسته‌بندی‌ها ذخیره شد.',false,moveFeedbackButton(name,direction));
-      } catch(e){notify('ذخیره ترتیب انجام نشد. دوباره تلاش کن.\n'+e.message,true,moveFeedbackButton(name,direction));}
+        state.categories=await call('moveCategory',{name,direction});accept(state);notify(t('ترتیب دسته\u200cبندی\u200cها ذخیره شد.'),false,moveFeedbackButton(name,direction));
+      } catch(e){notify(t('ذخیره ترتیب انجام نشد. دوباره تلاش کن.')+serverErrorDetail(e),true,moveFeedbackButton(name,direction));}
       finally{setBusy(false);const next=Array.from($('categoryList').querySelectorAll('[data-move]')).find(el=>el.dataset.move===name&&Number(el.dataset.direction)===direction&&!el.disabled);if(next)next.focus();}
       return;
     }
@@ -296,25 +452,25 @@
       else {accept(await call('renameCategory',{oldName:previous,name}));$('category').value=selected===previous?name:selected;$('categoryFilter').value=filter===previous?name:filter;render();}
       $('categoryDialog').close();$('categoryForm').reset();editingCategory=null;
       const anchor=$('categoriesPanel').hidden?'newCategory':previous===null?'manageNewCategory':Array.from($('categoryList').querySelectorAll('[data-rename]')).find(el=>el.dataset.rename===name);
-      notify(previous===null?'دسته‌بندی اضافه شد.':'نام دسته‌بندی و هزینه‌های آن به‌روز شد.',false,anchor);
-    } catch(e) {notify(e.message,true,'addCategory');} finally {setBusy(false);}
+      notify(t(previous===null?'دسته\u200cبندی اضافه شد.':'نام دسته\u200cبندی و هزینه\u200cهای آن به\u200cروز شد.'),false,anchor);
+    } catch(e) {notify(localizedError(e,'نام دسته معتبر نیست.'),true,'addCategory');} finally {setBusy(false);}
   };
-  async function refresh(silent=true){if(busy)return;clearFeedback();setBusy(true);try{accept(await call('getData'));if(!silent)notify('اطلاعات به‌روز شد.',false,$('reportPanel').hidden?'save':'refresh');}catch(e){notify('دریافت اطلاعات انجام نشد. دوباره تلاش کن.\n'+e.message,true,$('reportPanel').hidden?'save':'refresh');}finally{setBusy(false);if(!state.categories.length)$('save').disabled=true;}}
+  async function refresh(silent=true){if(busy)return;clearFeedback();setBusy(true);try{accept(await call('getData'));if(!silent)notify(t('اطلاعات به\u200cروز شد.'),false,$('reportPanel').hidden?'save':'refresh');}catch(e){notify(t('دریافت اطلاعات انجام نشد. دوباره تلاش کن.')+serverErrorDetail(e),true,$('reportPanel').hidden?'save':'refresh');}finally{setBusy(false);if(!state.categories.length)$('save').disabled=true;}}
   $('refresh').onclick=()=>refresh(false);
-  $('export').onclick=()=>{const escape=value=>'"'+String(value).replace(/^[\u200b]*[=+\-@]/,'\u200b$&').replace(/"/g,'""')+'"';const rows=[['تاریخ میلادی','تاریخ شمسی','مبلغ (تومان)','دسته‌بندی','توضیح']].concat(filtered().map(x=>[x.date,pretty(x.date),x.amount,x.category,x.note]));const blob=new Blob(['\ufeff'+rows.map(row=>row.map(escape).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='expenses-'+today()+'.csv';a.click();notify('فایل خروجی آماده شد.',false,'export');setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  $('export').onclick=()=>{const escape=value=>'"'+String(value).replace(/^[\u200b]*[=+\-@]/,'\u200b$&').replace(/"/g,'""')+'"';const rows=[language==='en'?['Gregorian date','Jalali date','Amount (toman)','Category','Note']:['تاریخ میلادی','تاریخ شمسی','مبلغ (تومان)','دسته‌بندی','توضیح']].concat(filtered().map(x=>[x.date,pretty(x.date),x.amount,categoryLabel(x.category),x.note]));const blob=new Blob(['\ufeff'+rows.map(row=>row.map(escape).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='expenses-'+today()+'.csv';a.click();notify(language==='en'?'CSV export is ready.':'فایل خروجی آماده شد.',false,'export');setTimeout(()=>URL.revokeObjectURL(url),1000);};
   setInterval(()=>{if(state.categories.length)renderMonthTotal();},60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.categories.length)renderMonthTotal();});
-  $('demoBanner').hidden=!demo;$('fromDate').value=persianInput(monthStart(today()));$('toDate').value=persianInput(today());resetForm();refresh();
+  $('demoBanner').hidden=!demo;$('fromDate').value=jalaliInput(monthStart(today()));$('toDate').value=jalaliInput(today());resetForm();refresh();
 
   // Lending tab uses the existing calendar and RPC helpers.
   let loans=[], loansLoaded=false, loanBusy=false, loanEdit=null, loanDraft=null, loanPayTarget=null, loanPayId=null;
   const loanPaid=x=>x.payments.reduce((sum,p)=>sum+p.amount,0);
   const loanBalance=x=>x.amount-loanPaid(x);
-  const loanMoney=n=>number(n)+' تومان';
+  const loanMoney=n=>number(n)+' '+t('تومان');
   const loanNormalize=s=>String(s).replace(/[\u200b\u200c]/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک').trim();
   function loanMsg(key,text,error=false){$(key).textContent=text;$(key).className=error?'notice error':'muted';}
   function loanLock(value){loanBusy=value;['loanSave','loanCancel','loanRefresh','loanPaymentSave','loanPaymentCancel'].forEach(k=>$(k).disabled=value);$('loanForm').querySelectorAll('input,select').forEach(el=>el.disabled=value);$('loanPaymentForm').querySelectorAll('input').forEach(el=>el.disabled=value);$('loanList').querySelectorAll('button').forEach(el=>el.disabled=value);}
-  function loanReset(){loanEdit=null;loanDraft=null;$('loanForm').reset();$('loanDate').value=persianInput(today());$('loanFormTitle').textContent='ثبت طلب یا بدهی جدید';$('loanSave').textContent='ثبت حساب';$('loanCancel').hidden=true;}
+  function loanReset(){loanEdit=null;loanDraft=null;$('loanForm').reset();$('loanDate').value=jalaliInput(today());$('loanFormTitle').textContent=t('ثبت طلب یا بدهی جدید');$('loanSave').textContent=t('ثبت حساب');$('loanCancel').textContent=t('انصراف از ویرایش');$('loanCancel').hidden=true;}
   function loanEl(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
   function renderLoans(){
     const sums={receivable:0,payable:0},people=new Map();
@@ -322,30 +478,30 @@
     $('loanReceivable').textContent=number(sums.receivable);$('loanPayable').textContent=number(sums.payable);
     $('loanPeople').replaceChildren();people.forEach(p=>{const opt=document.createElement('option');opt.value=p.name;$('loanPeople').append(opt);});
     const persons=$('loanPersons');persons.replaceChildren();let visiblePeople=0;
-    people.forEach(p=>{if(!p.receivable&&!p.payable)return;visiblePeople++;const r=loanEl('div',undefined,'transaction');const detail=loanEl('div');detail.append(loanEl('strong',p.name),loanEl('small','طلب: '+loanMoney(p.receivable)+' • بدهی: '+loanMoney(p.payable)));const net=p.receivable-p.payable;detail.append(loanEl('small',net>0?'خالص: '+loanMoney(net)+' طلب داری':net<0?'خالص: '+loanMoney(-net)+' بدهکاری':'خالص حساب: برابر'));r.append(detail);persons.append(r);});
-    if(!visiblePeople)persons.append(loanEl('p',loansLoaded?'حساب باز با اشخاص نداری.':'در حال دریافت…','empty'));
+    people.forEach(p=>{if(!p.receivable&&!p.payable)return;visiblePeople++;const r=loanEl('div',undefined,'transaction');const detail=loanEl('div');detail.append(loanEl('strong',p.name),loanEl('small',t('طلب: ')+loanMoney(p.receivable)+t(' • بدهی: ')+loanMoney(p.payable)));const net=p.receivable-p.payable;detail.append(loanEl('small',net>0?t('خالص: ')+loanMoney(net)+t(' طلب داری'):net<0?t('خالص: ')+loanMoney(-net)+t(' بدهکاری'):t('خالص حساب: برابر')));r.append(detail);persons.append(r);});
+    if(!visiblePeople)persons.append(loanEl('p',loansLoaded?t('حساب باز با اشخاص نداری.') : t('در حال دریافت…'),'empty'));
     const filter=$('loanFilter').value,search=loanNormalize($('loanSearch').value);const rows=loans.filter(x=>{const b=loanBalance(x);return loanNormalize(x.person).includes(search)&&(filter==='all'||filter==='open'&&b>0||filter==='settled'&&b===0||filter==='overdue'&&b>0&&x.dueDate&&x.dueDate<today()||filter===x.type);}).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
-    const list=$('loanList');list.replaceChildren();if(!rows.length)list.append(loanEl('p',loansLoaded?'حسابی با این شرایط ثبت نشده است.':'در حال دریافت…','empty'));
+    const list=$('loanList');list.replaceChildren();if(!rows.length)list.append(loanEl('p',loansLoaded?t('حسابی با این شرایط ثبت نشده است.') : t('در حال دریافت…'),'empty'));
     rows.forEach(x=>{const left=loanBalance(x),row=loanEl('div',undefined,'transaction'),detail=loanEl('div'),price=loanEl('div',undefined,'price');
-      detail.append(loanEl('strong',x.person+' — '+(x.type==='receivable'?'طلب دارم':'بدهکارم')),loanEl('small',pretty(x.date)),loanEl('small','مبلغ اصلی: '+loanMoney(x.amount)+' • بازپرداخت: '+loanMoney(loanPaid(x))));
-      if(x.dueDate)detail.append(loanEl('small','سررسید: '+pretty(x.dueDate)+(left>0&&x.dueDate<today()?' • سررسید گذشته':''),left>0&&x.dueDate<today()?'danger':''));if(x.note)detail.append(loanEl('small',x.note));
-      if(x.payments.length){const history=loanEl('details');history.append(loanEl('summary','تاریخچه بازپرداخت‌ها ('+number(x.payments.length)+')'));x.payments.forEach(p=>history.append(loanEl('small',pretty(p.date)+' • '+loanMoney(p.amount)+(p.note?' • '+p.note:''))));detail.append(history);}
-      price.append(loanEl('strong',left?'مانده: '+loanMoney(left):'تسویه شده'));const actions=loanEl('div',undefined,'actions');const edit=loanEl('button','ویرایش','link');edit.type='button';edit.dataset.loanEdit=x.id;edit.disabled=loanBusy;actions.append(edit);if(left){const pay=loanEl('button',x.type==='receivable'?'ثبت دریافت':'ثبت پرداخت','link');pay.type='button';pay.dataset.loanPay=x.id;pay.disabled=loanBusy;actions.append(pay);}price.append(actions);row.append(detail,price);list.append(row);
+      detail.append(loanEl('strong',x.person+' — '+(t(x.type==='receivable'?'طلب دارم':'بدهکارم'))),loanEl('small',pretty(x.date)),loanEl('small',t('مبلغ اصلی: ')+loanMoney(x.amount)+t(' • بازپرداخت: ')+loanMoney(loanPaid(x))));
+      if(x.dueDate)detail.append(loanEl('small',t('سررسید: ')+pretty(x.dueDate)+(left>0&&x.dueDate<today()?t(' • سررسید گذشته'):''),left>0&&x.dueDate<today()?'danger':''));if(x.note)detail.append(loanEl('small',x.note));
+      if(x.payments.length){const history=loanEl('details');history.append(loanEl('summary',t('تاریخچه بازپرداخت\u200cها (')+number(x.payments.length)+')'));x.payments.forEach(p=>history.append(loanEl('small',pretty(p.date)+' • '+loanMoney(p.amount)+(p.note?' • '+p.note:''))));detail.append(history);}
+      price.append(loanEl('strong',left?t('مانده: ')+loanMoney(left):t('تسویه شده')));const actions=loanEl('div',undefined,'actions');const edit=loanEl('button',t('ویرایش'),'link');edit.type='button';edit.dataset.loanEdit=x.id;edit.disabled=loanBusy;actions.append(edit);if(left){const pay=loanEl('button',t(x.type==='receivable'?'ثبت دریافت':'ثبت پرداخت'),'link');pay.type='button';pay.dataset.loanPay=x.id;pay.disabled=loanBusy;actions.append(pay);}price.append(actions);row.append(detail,price);list.append(row);
     });
   }
-  async function loadLoans(){if(loanBusy)return;loanLock(true);loanMsg('loanMessage','در حال دریافت…');try{loans=await call('getLoans');loansLoaded=true;renderLoans();loanMsg('loanMessage','اطلاعات به‌روز است.');}catch(e){loanMsg('loanMessage','دریافت اطلاعات انجام نشد. '+e.message,true);}finally{loanLock(false);$('loanSave').disabled=!loansLoaded;}}
+  async function loadLoans(){if(loanBusy)return;loanLock(true);loanMsg('loanMessage',t('در حال دریافت…'));try{loans=await call('getLoans');loansLoaded=true;renderLoans();loanMsg('loanMessage',t('اطلاعات به\u200cروز است.'));}catch(e){loanMsg('loanMessage',t('دریافت اطلاعات انجام نشد. ')+serverErrorDetail(e),true);}finally{loanLock(false);$('loanSave').disabled=!loansLoaded;}}
   $('loansTab').onclick=()=>{tab('loans');if(!loansLoaded)loadLoans();};$('loanRefresh').onclick=loadLoans;
   ['loanSearch','loanFilter'].forEach(k=>$(k).addEventListener('input',renderLoans));
   ['loanAmount','loanPaymentAmount'].forEach(k=>$(k).addEventListener('input',()=>{const raw=digits($(k).value).replace(/[,٬\s]/g,'');if(/^\d*$/.test(raw))$(k).value=raw.replace(/\B(?=(\d{3})+(?!\d))/g,',');}));
-  ['loanDate','loanDue','loanPaymentDate'].forEach(k=>$(k).addEventListener('change',()=>{const d=readDate($(k));if(d)$(k).value=persianInput(d);}));
+  ['loanDate','loanDue','loanPaymentDate'].forEach(k=>$(k).addEventListener('change',()=>{const d=readDate($(k));if(d)$(k).value=jalaliInput(d);}));
   function loanReadAmount(k){const raw=digits($(k).value).replace(/[,٬\s]/g,'');const n=Number(raw);if(!/^\d+$/.test(raw)||!Number.isSafeInteger(n)||n<=0||n>1000000000000)throw new Error('مبلغ صحیح و مثبت به تومان وارد کن؛ حداکثر هزار میلیارد.');return n;}
-  $('loanForm').onsubmit=async e=>{e.preventDefault();if(loanBusy||!loansLoaded)return;let input;try{const date=readDate($('loanDate')),dueDate=readDate($('loanDue'));if(!date||dueDate===null)throw new Error('تاریخ شمسی معتبر وارد کن.');if(dueDate&&dueDate<date)throw new Error('سررسید نباید قبل از تاریخ ثبت باشد.');const person=$('loanPerson').value.trim();if(!person)throw new Error('نام شخص را وارد کن.');loanDraft=loanEdit||loanDraft||id();input={id:loanDraft,type:$('loanType').value,person,amount:loanReadAmount('loanAmount'),date,dueDate,note:$('loanNote').value.trim()};}catch(err){loanMsg('loanFormMessage',err.message,true);return;}
-    loanLock(true);loanMsg('loanFormMessage','در حال ذخیره…');try{loans=await call('saveLoan',input);loanReset();renderLoans();loanMsg('loanFormMessage','حساب ذخیره شد.');}catch(err){loanMsg('loanFormMessage','ذخیره تأیید نشد؛ دوباره تلاش کن. '+err.message,true);}finally{loanLock(false);}};
+  $('loanForm').onsubmit=async e=>{e.preventDefault();if(loanBusy||!loansLoaded)return;let input;try{const date=readDate($('loanDate')),dueDate=readDate($('loanDue'));if(!date||dueDate===null)throw new Error('تاریخ شمسی معتبر وارد کن.');if(dueDate&&dueDate<date)throw new Error('سررسید نباید قبل از تاریخ ثبت باشد.');const person=$('loanPerson').value.trim();if(!person)throw new Error('نام شخص را وارد کن.');loanDraft=loanEdit||loanDraft||id();input={id:loanDraft,type:$('loanType').value,person,amount:loanReadAmount('loanAmount'),date,dueDate,note:$('loanNote').value.trim()};}catch(err){loanMsg('loanFormMessage',localizedError(err,'تاریخ شمسی معتبر وارد کن.'),true);return;}
+    loanLock(true);loanMsg('loanFormMessage',t('در حال ذخیره…'));try{loans=await call('saveLoan',input);loanReset();renderLoans();loanMsg('loanFormMessage',t('حساب ذخیره شد.'));}catch(err){loanMsg('loanFormMessage',t('ذخیره تأیید نشد؛ دوباره تلاش کن. ')+serverErrorDetail(err),true);}finally{loanLock(false);}};
   $('loanCancel').onclick=()=>{if(loanBusy)return;loanReset();loanMsg('loanFormMessage','');};
-  $('loanList').onclick=e=>{if(loanBusy)return;const edit=e.target.closest('[data-loan-edit]'),pay=e.target.closest('[data-loan-pay]');if(edit){const x=loans.find(x=>x.id===edit.dataset.loanEdit);loanEdit=x.id;loanDraft=x.id;$('loanType').value=x.type;$('loanPerson').value=x.person;$('loanAmount').value=number(x.amount);$('loanDate').value=persianInput(x.date);$('loanDue').value=x.dueDate?persianInput(x.dueDate):'';$('loanNote').value=x.note;$('loanFormTitle').textContent='ویرایش حساب';$('loanSave').textContent='ذخیره تغییرات';$('loanCancel').hidden=false;loanMsg('loanFormMessage','');$('loanFormTitle').scrollIntoView({block:'start',behavior:'smooth'});$('loanPerson').focus();}
-   if(pay){const x=loans.find(x=>x.id===pay.dataset.loanPay);loanPayTarget=x.id;loanPayId=id();$('loanPaymentForm').reset();$('loanPaymentTitle').textContent=(x.type==='receivable'?'ثبت دریافت از ':'ثبت پرداخت به ')+x.person;$('loanPaymentBalance').textContent='مانده: '+loanMoney(loanBalance(x));$('loanPaymentAmount').value=number(loanBalance(x));$('loanPaymentDate').value=persianInput(today());loanMsg('loanPaymentMessage','');$('loanPaymentDialog').showModal();$('loanPaymentAmount').focus();}};
+  $('loanList').onclick=e=>{if(loanBusy)return;const edit=e.target.closest('[data-loan-edit]'),pay=e.target.closest('[data-loan-pay]');if(edit){const x=loans.find(x=>x.id===edit.dataset.loanEdit);loanEdit=x.id;loanDraft=x.id;$('loanType').value=x.type;$('loanPerson').value=x.person;$('loanAmount').value=number(x.amount);$('loanDate').value=jalaliInput(x.date);$('loanDue').value=x.dueDate?jalaliInput(x.dueDate):'';$('loanNote').value=x.note;$('loanFormTitle').textContent=t('ویرایش حساب');$('loanSave').textContent=t('ذخیره تغییرات');$('loanCancel').hidden=false;loanMsg('loanFormMessage','');$('loanFormTitle').scrollIntoView({block:'start',behavior:'smooth'});$('loanPerson').focus();}
+   if(pay){const x=loans.find(x=>x.id===pay.dataset.loanPay);loanPayTarget=x.id;loanPayId=id();$('loanPaymentForm').reset();$('loanPaymentTitle').textContent=t(x.type==='receivable'?'ثبت دریافت از ':'ثبت پرداخت به ')+x.person;$('loanPaymentBalance').textContent=t('مانده: ')+loanMoney(loanBalance(x));$('loanPaymentAmount').value=number(loanBalance(x));$('loanPaymentDate').value=jalaliInput(today());loanMsg('loanPaymentMessage','');$('loanPaymentDialog').showModal();$('loanPaymentAmount').focus();}};
   $('loanPaymentCancel').onclick=()=>{if(!loanBusy)$('loanPaymentDialog').close();};$('loanPaymentDialog').addEventListener('cancel',e=>{if(loanBusy)e.preventDefault();});
-  $('loanPaymentForm').onsubmit=async e=>{e.preventDefault();if(loanBusy||!loanPayTarget)return;let input;try{const x=loans.find(x=>x.id===loanPayTarget),amount=loanReadAmount('loanPaymentAmount'),date=readDate($('loanPaymentDate'));if(!date||date<x.date)throw new Error('تاریخ شمسی معتبر، از تاریخ ثبت حساب به بعد وارد کن.');if(amount>loanBalance(x))throw new Error('مبلغ بیشتر از مانده حساب است.');input={id:loanPayTarget,paymentId:loanPayId,amount,date,note:$('loanPaymentNote').value.trim()};}catch(err){loanMsg('loanPaymentMessage',err.message,true);return;}loanLock(true);loanMsg('loanPaymentMessage','در حال ذخیره…');try{loans=await call('addLoanPayment',input);renderLoans();$('loanPaymentDialog').close();loanMsg('loanMessage','بازپرداخت ذخیره شد و مانده به‌روز شد.');loanPayTarget=null;loanPayId=null;}catch(err){loanMsg('loanPaymentMessage','ذخیره تأیید نشد؛ دوباره تلاش کن. '+err.message,true);}finally{loanLock(false);}};
+  $('loanPaymentForm').onsubmit=async e=>{e.preventDefault();if(loanBusy||!loanPayTarget)return;let input;try{const x=loans.find(x=>x.id===loanPayTarget),amount=loanReadAmount('loanPaymentAmount'),date=readDate($('loanPaymentDate'));if(!date||date<x.date)throw new Error('تاریخ شمسی معتبر، از تاریخ ثبت حساب به بعد وارد کن.');if(amount>loanBalance(x))throw new Error('مبلغ بیشتر از مانده حساب است.');input={id:loanPayTarget,paymentId:loanPayId,amount,date,note:$('loanPaymentNote').value.trim()};}catch(err){loanMsg('loanPaymentMessage',localizedError(err,'تاریخ شمسی معتبر وارد کن.'),true);return;}loanLock(true);loanMsg('loanPaymentMessage',t('در حال ذخیره…'));try{loans=await call('addLoanPayment',input);renderLoans();$('loanPaymentDialog').close();loanMsg('loanMessage',t('بازپرداخت ذخیره شد و مانده به\u200cروز شد.'));loanPayTarget=null;loanPayId=null;}catch(err){loanMsg('loanPaymentMessage',t('ذخیره تأیید نشد؛ دوباره تلاش کن. ')+serverErrorDetail(err),true);}finally{loanLock(false);}};
   loanReset();
 
 </script>
