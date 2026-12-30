@@ -75,6 +75,10 @@ node tools/check-public.cjs
 
 The tests cover source parsing, Jalali date conversion, month lengths, and leap years, grouped number formatting, transaction validation, formula-injection protection, owner access checks, and lending amount validation. The public-source check scans application files for common account identifiers, credentials, and private data artifacts.
 
+## Contributing
+
+Have a suggestion or an idea for making the app better? Please open a pull request. Contributions of all sizes are welcome, and I’m glad to have you involved. Make yourself at home and feel free to treat this as your project too.
+
 ## Repository layout
 
 | Path | Purpose |
