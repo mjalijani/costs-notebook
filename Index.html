@@ -5,8 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>دفتر هزینه</title>
   <script>
-    try { document.documentElement.dataset.theme = localStorage.getItem('expense-book-theme-v1') === 'dark' ? 'dark' : 'light'; }
-    catch (_) { document.documentElement.dataset.theme = 'light'; }
+    const appsScriptTheme = '<?= initialTheme ?>' === 'dark' ? 'dark' : 'light';
+    if (window.google && google.script && google.script.run) {
+      document.documentElement.dataset.theme = appsScriptTheme;
+    } else {
+      try { document.documentElement.dataset.theme = localStorage.getItem('expense-book-theme-v1') === 'dark' ? 'dark' : 'light'; }
+      catch (_) { document.documentElement.dataset.theme = 'light'; }
+    }
   </script>
   <style>
     /* B Yekan, Borna Rayaneh. Webfont supplied by Fontchi. */
@@ -198,7 +203,11 @@
   function applyThemeState(next) {
     theme = next;
     document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem('expense-book-theme-v1', theme); } catch (_) {}
+    if (demo) {
+      try { localStorage.setItem('expense-book-theme-v1', theme); } catch (_) {}
+    } else {
+      call('saveThemePreference', theme).catch(() => {});
+    }
     renderThemeToggle();
   }
   function createThemeSnapshot(originX, originY) {

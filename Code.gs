@@ -2,10 +2,25 @@ const HEADERS = ['id', 'date', 'amount', 'category', 'note', 'createdAt'];
 const DEFAULT_CATEGORIES = ['خوراک و خرید خانه', 'حمل‌ونقل', 'قبض و اینترنت', 'خانه و اجاره', 'سلامت', 'تفریح', 'پوشاک', 'سایر'];
 
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index')
+  authorize_();
+  const template = HtmlService.createTemplateFromFile('Index');
+  template.initialTheme = getThemePreference_();
+  return template.evaluate()
     .setTitle('دفتر هزینه')
     .setFaviconUrl('https://fonts.gstatic.com/s/e/noto3demoji/latest/1fa99/512.png')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+}
+
+function getThemePreference_() {
+  return PropertiesService.getUserProperties().getProperty('THEME') === 'dark' ? 'dark' : 'light';
+}
+
+function saveThemePreference(theme) {
+  authorize_();
+  theme = String(theme || '');
+  if (theme !== 'light' && theme !== 'dark') throw new Error('حالت نمایش معتبر نیست.');
+  PropertiesService.getUserProperties().setProperty('THEME', theme);
+  return theme;
 }
 
 // Run once in the Apps Script editor before deploying. Access stays owner-only.

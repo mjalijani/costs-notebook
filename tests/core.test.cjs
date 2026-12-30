@@ -23,6 +23,7 @@ test('theme toggle persists preference and supports reduced-motion fallback', ()
   assert.match(script, /createThemeSnapshot/);
   assert.match(script, /prefers-reduced-motion: reduce/);
   assert.match(script, /theme-fallback-transition/);
+  assert.match(script, /saveThemePreference/);
 });
 
 const calendar = vm.createContext({ window: {}, document: {}, Intl, Date });
@@ -69,9 +70,16 @@ test('English labels keep Jalali dates and switch date digits to Latin', () => {
   assert.equal(run("jalaliInput('2026-12-29')"), '۱۴۰۵/۱۰/۰۸');
 });
 
+const userProperties = {};
 const context = vm.createContext({
-  PropertiesService: { getScriptProperties: () => ({ getProperty: key =>
-    key === 'CATEGORIES' ? '["سایر"]' : key === 'OWNER_EMAIL' ? 'owner@example.test' : null }) },
+  PropertiesService: {
+    getScriptProperties: () => ({ getProperty: key =>
+      key === 'CATEGORIES' ? '["سایر"]' : key === 'OWNER_EMAIL' ? 'owner@example.test' : null }),
+    getUserProperties: () => ({
+      getProperty: key => userProperties[key] || null,
+      setProperty: (key, value) => { userProperties[key] = value; },
+    }),
+  },
   Session: { getActiveUser: () => ({ getEmail: () => 'owner@example.test' }),
     getEffectiveUser: () => ({ getEmail: () => 'owner@example.test' }) },
 });
@@ -95,6 +103,16 @@ test('server access checks reject a different Google account', () => {
   context.authorize_();
   context.Session.getActiveUser = () => ({ getEmail: () => 'other@example.test' });
   assert.throws(() => context.authorize_());
+});
+
+test('theme preferences persist only valid modes for the authorized owner', () => {
+  context.Session.getActiveUser = () => ({ getEmail: () => 'owner@example.test' });
+  assert.equal(context.getThemePreference_(), 'light');
+  assert.equal(context.saveThemePreference('dark'), 'dark');
+  assert.equal(context.getThemePreference_(), 'dark');
+  assert.throws(() => context.saveThemePreference('blue'));
+  context.Session.getActiveUser = () => ({ getEmail: () => 'other@example.test' });
+  assert.throws(() => context.saveThemePreference('light'));
 });
 
 test('lending amount validation uses integer tomans', () => {
