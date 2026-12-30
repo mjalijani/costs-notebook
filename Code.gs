@@ -12,14 +12,17 @@ function doGet() {
 }
 
 function getThemePreference_() {
-  return PropertiesService.getUserProperties().getProperty('THEME') === 'dark' ? 'dark' : 'light';
+  const preference = PropertiesService.getUserProperties().getProperty('THEME');
+  return ['system', 'light', 'dark'].includes(preference) ? preference : 'system';
 }
 
 function saveThemePreference(theme) {
   authorize_();
   theme = String(theme || '');
-  if (theme !== 'light' && theme !== 'dark') throw new Error('حالت نمایش معتبر نیست.');
-  PropertiesService.getUserProperties().setProperty('THEME', theme);
+  if (!['system', 'light', 'dark'].includes(theme)) throw new Error('حالت نمایش معتبر نیست.');
+  const properties = PropertiesService.getUserProperties();
+  if (theme === 'system') properties.deleteProperty('THEME');
+  else properties.setProperty('THEME', theme);
   return theme;
 }
 

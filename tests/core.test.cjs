@@ -19,16 +19,25 @@ test('theme toggle persists preference and supports reduced-motion fallback', ()
   assert.match(html, /:root\[data-theme="dark"\]/);
   assert.match(html, /\.theme-snapshot/);
   assert.match(html, /expense-book-theme-v1/);
+  assert.match(html, /prefers-color-scheme: dark/);
   assert.match(script, /document\.startViewTransition/);
   assert.match(script, /createThemeSnapshot/);
+  assert.match(script, /getNextThemeMode/);
+  assert.match(script, /پیروی از تنظیم دستگاه/);
   assert.match(script, /prefers-reduced-motion: reduce/);
   assert.match(script, /theme-fallback-transition/);
   assert.match(script, /saveThemePreference/);
 });
 
-const calendar = vm.createContext({ window: {}, document: {}, Intl, Date });
-vm.runInContext(script.slice(0, script.indexOf('  function readDate(')), calendar);
+const calendar = vm.createContext({ window: {}, document: { documentElement: { dataset: { themeMode: 'system', theme: 'light' } } }, Intl, Date });
+vm.runInContext(script.slice(0, script.indexOf("  language = localStorage.getItem('expense-book-language-v1')")), calendar);
 const run = code => vm.runInContext(code, calendar);
+
+test('theme mode cycles between device, light and dark choices', () => {
+  assert.equal(run("themeMode = 'system'; theme = 'dark'; getNextThemeMode()"), 'light');
+  assert.equal(run("themeMode = 'light'; getNextThemeMode()"), 'dark');
+  assert.equal(run("themeMode = 'dark'; getNextThemeMode()"), 'system');
+});
 
 test('Jalali dates accept Persian, Arabic and Latin digits', () => {
   for (const date of ['۱۴۰۵/۱۰/۰۸', '١٤٠٥/١٠/٠٨', '1405/10/08']) {
@@ -78,6 +87,7 @@ const context = vm.createContext({
     getUserProperties: () => ({
       getProperty: key => userProperties[key] || null,
       setProperty: (key, value) => { userProperties[key] = value; },
+      deleteProperty: key => { delete userProperties[key]; },
     }),
   },
   Session: { getActiveUser: () => ({ getEmail: () => 'owner@example.test' }),
@@ -107,9 +117,11 @@ test('server access checks reject a different Google account', () => {
 
 test('theme preferences persist only valid modes for the authorized owner', () => {
   context.Session.getActiveUser = () => ({ getEmail: () => 'owner@example.test' });
-  assert.equal(context.getThemePreference_(), 'light');
+  assert.equal(context.getThemePreference_(), 'system');
   assert.equal(context.saveThemePreference('dark'), 'dark');
   assert.equal(context.getThemePreference_(), 'dark');
+  assert.equal(context.saveThemePreference('system'), 'system');
+  assert.equal(context.getThemePreference_(), 'system');
   assert.throws(() => context.saveThemePreference('blue'));
   context.Session.getActiveUser = () => ({ getEmail: () => 'other@example.test' });
   assert.throws(() => context.saveThemePreference('light'));

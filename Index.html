@@ -5,13 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>دفتر هزینه</title>
   <script>
-    const appsScriptTheme = '<?= initialTheme ?>' === 'dark' ? 'dark' : 'light';
-    if (window.google && google.script && google.script.run) {
-      document.documentElement.dataset.theme = appsScriptTheme;
-    } else {
-      try { document.documentElement.dataset.theme = localStorage.getItem('expense-book-theme-v1') === 'dark' ? 'dark' : 'light'; }
-      catch (_) { document.documentElement.dataset.theme = 'light'; }
+    const themeRoot = document.documentElement;
+    const themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    const systemTheme = () => themeMedia && themeMedia.matches ? 'dark' : 'light';
+    const inAppsScript = !!(window.google && google.script && google.script.run);
+    let initialThemeMode = inAppsScript ? '<?= initialTheme ?>' : 'system';
+    if (!['system', 'light', 'dark'].includes(initialThemeMode)) initialThemeMode = 'system';
+    if (!inAppsScript) {
+      try {
+        const savedThemeMode = localStorage.getItem('expense-book-theme-v1');
+        if (['system', 'light', 'dark'].includes(savedThemeMode)) initialThemeMode = savedThemeMode;
+      } catch (_) {}
     }
+    themeRoot.dataset.themeMode = initialThemeMode;
+    themeRoot.dataset.theme = initialThemeMode === 'system' ? systemTheme() : initialThemeMode;
   </script>
   <style>
     /* B Yekan, Borna Rayaneh. Webfont supplied by Fontchi. */
@@ -182,7 +189,8 @@
     'تعداد بازپرداخت\u200cهای این حساب به سقف رسیده است.':'This account has reached the repayment limit.'
   };
   let language = 'fa';
-  let theme = 'light';
+  let themeMode = document.documentElement.dataset.themeMode || 'system';
+  let theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
   let themeTransitionPending = false;
   let staticTextNodes = [];
   let staticAttributes = [];
@@ -190,25 +198,96 @@
   function t(text) { return language === 'en' ? (englishText[text] || text) : text; }
   function renderThemeToggle() {
     const dark = theme === 'dark';
-    const label = language === 'fa' ? (dark ? 'روشن' : 'تاریک') : (dark ? 'Light' : 'Dark');
-    const action = language === 'fa' ? (dark ? 'فعال کردن حالت روشن' : 'فعال کردن حالت تاریک') : (dark ? 'Switch to light mode' : 'Switch to dark mode');
+    const label = language === 'fa'
+      ? ({system:'خودکار',light:'روشن',dark:'تاریک'}[themeMode])
+      : ({system:'Auto',light:'Light',dark:'Dark'}[themeMode]);
+    const action = language === 'fa'
+      ? ({system:dark ? 'تنظیم حالت روشن' : 'تنظیم حالت تاریک',light:'تنظیم حالت تاریک',dark:'پیروی از تنظیم دستگاه'}[themeMode])
+      : ({system:dark ? 'Use light theme' : 'Use dark theme',light:'Use dark theme',dark:'Follow device setting'}[themeMode]);
     const icon = dark
       ? '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
       : '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 15.1A8.4 8.4 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z"/></svg>';
     $('themeToggle').innerHTML = icon + '<span>' + label + '</span>';
     $('themeToggle').setAttribute('aria-label', action);
-    $('themeToggle').setAttribute('title', action);
+    $('themeToggle').setAttribute('title', (language === 'fa' ? 'حالت فعلی: ' : 'Current theme: ') + label + ' · ' + action);
     $('themeToggle').setAttribute('aria-pressed', String(dark));
   }
-  function applyThemeState(next) {
-    theme = next;
+  function applyThemeState(nextMode, nextTheme, persist = true) {
+    themeMode = nextMode;
+    theme = nextTheme;
+    document.documentElement.dataset.themeMode = themeMode;
     document.documentElement.dataset.theme = theme;
-    if (demo) {
-      try { localStorage.setItem('expense-book-theme-v1', theme); } catch (_) {}
-    } else {
-      call('saveThemePreference', theme).catch(() => {});
+    if (persist) {
+      if (demo) {
+        try { localStorage.setItem('expense-book-theme-v1', themeMode); } catch (_) {}
+      } else {
+        call('saveThemePreference', themeMode).catch(() => {});
+      }
     }
     renderThemeToggle();
+  }
+  function getNextThemeMode() {
+    if (themeMode === 'system') return theme === 'dark' ? 'light' : 'dark';
+    return themeMode === 'light' ? 'dark' : 'system';
+  }
+  async function transitionTheme(nextMode, nextTheme, event, persist = true) {
+    if (themeTransitionPending || nextTheme === theme) {
+      if (nextTheme === theme && nextMode !== themeMode) applyThemeState(nextMode, nextTheme, persist);
+      return;
+    }
+    themeTransitionPending = true;
+    const root = document.documentElement;
+    const rect = $('themeToggle').getBoundingClientRect();
+    const originX = event && event.detail ? event.clientX : rect.left + rect.width / 2;
+    const originY = event && event.detail ? event.clientY : rect.top + rect.height / 2;
+    root.style.setProperty('--theme-origin-x', originX + 'px');
+    root.style.setProperty('--theme-origin-y', originY + 'px');
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try {
+      if (reducedMotion) {
+        applyThemeState(nextMode, nextTheme, persist);
+      } else if (typeof document.startViewTransition === 'function') {
+        const transition = document.startViewTransition(() => applyThemeState(nextMode, nextTheme, persist));
+        try { await transition.finished; } catch (_) { if (theme !== nextTheme) applyThemeState(nextMode, nextTheme, persist); }
+      } else {
+        let snapshot = null;
+        try { snapshot = createThemeSnapshot(originX, originY); } catch (_) {}
+        if (snapshot && typeof snapshot.animate === 'function') {
+          applyThemeState(nextMode, nextTheme, persist);
+          const x = Number(snapshot.dataset.originX), y = Number(snapshot.dataset.originY);
+          const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+          try {
+            await snapshot.animate(
+              [{ clipPath: `circle(${radius}px at ${x}px ${y}px)` }, { clipPath: `circle(0px at ${x}px ${y}px)` }],
+              { duration: 720, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' }
+            ).finished;
+          } catch (_) {}
+          snapshot.remove();
+        } else {
+          snapshot?.remove();
+          root.classList.add('theme-fallback-transition');
+          applyThemeState(nextMode, nextTheme, persist);
+          window.setTimeout(() => root.classList.remove('theme-fallback-transition'), 420);
+        }
+      }
+    } finally {
+      themeTransitionPending = false;
+    }
+  }
+  async function toggleTheme(event) {
+    const nextMode = getNextThemeMode();
+    const nextTheme = nextMode === 'system' ? systemTheme() : nextMode;
+    await transitionTheme(nextMode, nextTheme, event);
+  }
+  function followSystemTheme(event) {
+    if (themeMode !== 'system') return;
+    transitionTheme('system', event.matches ? 'dark' : 'light', null, false);
+  }
+  /* The device's preference remains live while Auto is selected. */
+  const colorSchemeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  if (colorSchemeMedia) {
+    if (colorSchemeMedia.addEventListener) colorSchemeMedia.addEventListener('change', followSystemTheme);
+    else if (colorSchemeMedia.addListener) colorSchemeMedia.addListener(followSystemTheme);
   }
   function createThemeSnapshot(originX, originY) {
     const snapshot = document.createElement('div');
@@ -237,48 +316,6 @@
     snapshot.dataset.originX = String(originX);
     snapshot.dataset.originY = String(originY);
     return snapshot;
-  }
-  async function toggleTheme(event) {
-    if (themeTransitionPending) return;
-    themeTransitionPending = true;
-    const next = theme === 'dark' ? 'light' : 'dark';
-    const root = document.documentElement;
-    const rect = $('themeToggle').getBoundingClientRect();
-    const originX = event.detail ? event.clientX : rect.left + rect.width / 2;
-    const originY = event.detail ? event.clientY : rect.top + rect.height / 2;
-    root.style.setProperty('--theme-origin-x', originX + 'px');
-    root.style.setProperty('--theme-origin-y', originY + 'px');
-    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    try {
-      if (reducedMotion) {
-        applyThemeState(next);
-      } else if (typeof document.startViewTransition === 'function') {
-        const transition = document.startViewTransition(() => applyThemeState(next));
-        try { await transition.finished; } catch (_) { if (theme !== next) applyThemeState(next); }
-      } else {
-        let snapshot = null;
-        try { snapshot = createThemeSnapshot(originX, originY); } catch (_) {}
-        if (snapshot && typeof snapshot.animate === 'function') {
-          applyThemeState(next);
-          const x = Number(snapshot.dataset.originX), y = Number(snapshot.dataset.originY);
-          const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-          try {
-            await snapshot.animate(
-              [{ clipPath: `circle(${radius}px at ${x}px ${y}px)` }, { clipPath: `circle(0px at ${x}px ${y}px)` }],
-              { duration: 720, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' }
-            ).finished;
-          } catch (_) {}
-          snapshot.remove();
-        } else {
-          snapshot?.remove();
-          root.classList.add('theme-fallback-transition');
-          applyThemeState(next);
-          window.setTimeout(() => root.classList.remove('theme-fallback-transition'), 420);
-        }
-      }
-    } finally {
-      themeTransitionPending = false;
-    }
   }
   function categoryLabel(name) { return t(name); }
   function collectStaticCopy() {
