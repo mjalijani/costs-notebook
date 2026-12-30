@@ -4,13 +4,23 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const html = fs.readFileSync('Index.html', 'utf8');
-const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
+const script = scripts.at(-1);
 const server = fs.readFileSync('Code.gs', 'utf8');
 
 test('both browser and Apps Script sources parse', () => {
-  new vm.Script(script, { filename: 'Index.html' });
+  for (const [index, source] of scripts.entries()) new vm.Script(source, { filename: `Index.html script ${index + 1}` });
   new vm.Script(server, { filename: 'Code.gs' });
   JSON.parse(fs.readFileSync('appsscript.json', 'utf8'));
+});
+
+test('theme toggle persists preference and supports reduced-motion fallback', () => {
+  assert.match(html, /id="themeToggle"/);
+  assert.match(html, /:root\[data-theme="dark"\]/);
+  assert.match(html, /expense-book-theme-v1/);
+  assert.match(script, /document\.startViewTransition/);
+  assert.match(script, /prefers-reduced-motion: reduce/);
+  assert.match(script, /theme-fallback-transition/);
 });
 
 const calendar = vm.createContext({ window: {}, document: {}, Intl, Date });

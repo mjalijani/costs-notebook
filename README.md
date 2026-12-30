@@ -9,6 +9,7 @@ The interface supports Persian and English, uses Iranian tomans, and is designed
 ## Features
 
 - Switch between Persian RTL and English LTR. The selected language is saved in the browser
+- Switch between light and dark themes. The preference is saved locally, with an animated circular reveal where supported
 - Create, edit, and delete expenses with a Jalali date picker, manual date entry, and Tehran time-zone handling
 - View spending for the current Jalali month through the current day
 - Display amounts with comma-separated groups, for example `1,256,000`
