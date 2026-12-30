@@ -17,8 +17,10 @@ test('both browser and Apps Script sources parse', () => {
 test('theme toggle persists preference and supports reduced-motion fallback', () => {
   assert.match(html, /id="themeToggle"/);
   assert.match(html, /:root\[data-theme="dark"\]/);
+  assert.match(html, /\.theme-snapshot/);
   assert.match(html, /expense-book-theme-v1/);
   assert.match(script, /document\.startViewTransition/);
+  assert.match(script, /createThemeSnapshot/);
   assert.match(script, /prefers-reduced-motion: reduce/);
   assert.match(script, /theme-fallback-transition/);
 });
